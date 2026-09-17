@@ -51,3 +51,4 @@ public class DashboardResponse {
         this.salesSummary = salesSummary;
     }
 }
+

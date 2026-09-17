@@ -40,3 +40,4 @@ public class SalesPeriodSummaryResponse {
         this.count = count;
     }
 }
+

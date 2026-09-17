@@ -89,3 +89,4 @@ public class RecentSaleResponse {
         this.saleDate = saleDate;
     }
 }
+

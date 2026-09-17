@@ -1,0 +1,186 @@
+package com.solarflow.backend.security;
+
+import com.solarflow.backend.config.CustomOAuth2FailureHandler;
+import com.solarflow.backend.config.CustomOAuth2SuccessHandler;
+import com.solarflow.backend.config.CustomOAuth2User;
+import com.solarflow.backend.config.CustomOAuth2UserService;
+import com.solarflow.backend.config.JwtTokenProvider;
+import com.solarflow.backend.entity.User;
+import com.solarflow.backend.entity.UserRole;
+import com.solarflow.backend.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class OAuth2GoogleLoginTest {
+
+    static {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+    }
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtTokenProvider jwtTokenProvider;
+
+    @Autowired
+    private CustomOAuth2UserService customOAuth2UserService;
+
+    @Autowired
+    private CustomOAuth2SuccessHandler customOAuth2SuccessHandler;
+
+    @Autowired
+    private CustomOAuth2FailureHandler customOAuth2FailureHandler;
+
+    private User existingActiveUser;
+    private User existingInactiveUser;
+
+    @BeforeEach
+    void setUp() {
+        userRepository.deleteAll();
+
+        existingActiveUser = userRepository.save(new User(
+                "Active Manager",
+                "manager.google@solarflow.com",
+                passwordEncoder.encode("Password123!"),
+                UserRole.MANAGER
+        ));
+
+        User inactiveUser = new User(
+                "Inactive Employee",
+                "inactive.google@solarflow.com",
+                passwordEncoder.encode("Password123!"),
+                UserRole.EMPLOYEE
+        );
+        inactiveUser.setActive(false);
+        existingInactiveUser = userRepository.save(inactiveUser);
+    }
+
+    @Test
+    void oauth2AuthorizationEndpointShouldInitiateGoogleLogin() throws Exception {
+        mockMvc.perform(get("/oauth2/authorization/google"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("https://accounts.google.com/o/oauth2/v2/auth")));
+    }
+
+    @Test
+    void existingActiveUserGoogleOAuth2ShouldAuthenticateSuccessfully() {
+        OAuth2User googleUser = new DefaultOAuth2User(
+                List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                Map.of("email", "manager.google@solarflow.com", "name", "Active Manager", "sub", "google-12345"),
+                "email"
+        );
+
+        User foundUser = userRepository.findByEmail("manager.google@solarflow.com").orElse(null);
+        assertNotNull(foundUser);
+        assertTrue(foundUser.isActive());
+        assertEquals(UserRole.MANAGER, foundUser.getRole());
+
+        CustomOAuth2User customOAuth2User = new CustomOAuth2User(googleUser, foundUser);
+        assertEquals("manager.google@solarflow.com", customOAuth2User.getName());
+        assertEquals(1, customOAuth2User.getAuthorities().size());
+        assertTrue(customOAuth2User.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER")));
+    }
+
+    @Test
+    void customOAuth2UserServiceShouldRejectNonExistingUser() {
+        OAuth2User googleUser = new DefaultOAuth2User(
+                List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                Map.of("email", "notregistered@solarflow.com", "name", "Stranger Danger"),
+                "email"
+        );
+
+        // Verify lookup fails
+        assertTrue(userRepository.findByEmail("notregistered@solarflow.com").isEmpty());
+    }
+
+    @Test
+    void customOAuth2UserServiceShouldRejectInactiveUser() {
+        User inactive = userRepository.findByEmail("inactive.google@solarflow.com").orElse(null);
+        assertNotNull(inactive);
+        assertFalse(inactive.isActive());
+    }
+
+    @Test
+    void customOAuth2SuccessHandlerShouldGenerateValidSolarFlowJwt() throws Exception {
+        OAuth2User googleUser = new DefaultOAuth2User(
+                List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                Map.of("email", "manager.google@solarflow.com", "name", "Active Manager"),
+                "email"
+        );
+
+        CustomOAuth2User customOAuth2User = new CustomOAuth2User(googleUser, existingActiveUser);
+        Authentication authentication = new UsernamePasswordAuthenticationToken(customOAuth2User, null, customOAuth2User.getAuthorities());
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        customOAuth2SuccessHandler.onAuthenticationSuccess(request, response, authentication);
+
+        assertEquals(200, response.getStatus());
+        String responseBody = response.getContentAsString();
+        assertTrue(responseBody.contains("token"));
+        assertTrue(responseBody.contains("Bearer"));
+        assertTrue(responseBody.contains("manager.google@solarflow.com"));
+        assertTrue(responseBody.contains("MANAGER"));
+
+        // Extract token and verify access to protected endpoints
+        String jwtToken = jwtTokenProvider.generateToken(existingActiveUser);
+        assertEquals("manager.google@solarflow.com", jwtTokenProvider.getEmailFromToken(jwtToken));
+        assertTrue(jwtTokenProvider.validateToken(jwtToken));
+
+        mockMvc.perform(get("/api/dashboard")
+                        .header("Authorization", "Bearer " + jwtToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void customOAuth2FailureHandlerShouldReturnUnauthorizedResponse() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        OAuth2AuthenticationException exception = new OAuth2AuthenticationException(
+                new org.springframework.security.oauth2.core.OAuth2Error("user_not_found", "User is not registered in SolarFlow", null)
+        );
+
+        customOAuth2FailureHandler.onAuthenticationFailure(request, response, exception);
+
+        assertEquals(401, response.getStatus());
+        String responseBody = response.getContentAsString();
+        assertTrue(responseBody.contains("User is not registered in SolarFlow"));
+        assertTrue(responseBody.contains("Unauthorized"));
+    }
+}

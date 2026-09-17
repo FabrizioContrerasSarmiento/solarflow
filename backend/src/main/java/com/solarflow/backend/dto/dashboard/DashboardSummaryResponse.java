@@ -95,3 +95,4 @@ public class DashboardSummaryResponse {
         this.lowStockProducts = lowStockProducts;
     }
 }
+

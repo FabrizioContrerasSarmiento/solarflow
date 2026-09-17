@@ -59,3 +59,4 @@ public class DashboardController {
         return ResponseEntity.ok(dashboardService.getSalesSummary(period, startDate, endDate));
     }
 }
+

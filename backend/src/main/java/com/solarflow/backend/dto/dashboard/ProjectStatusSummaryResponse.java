@@ -30,3 +30,4 @@ public class ProjectStatusSummaryResponse {
         this.count = count;
     }
 }
+
