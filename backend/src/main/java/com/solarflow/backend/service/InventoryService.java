@@ -190,3 +190,4 @@ public class InventoryService {
                 .map(InventoryMovementResponse::fromEntity);
     }
 }
+

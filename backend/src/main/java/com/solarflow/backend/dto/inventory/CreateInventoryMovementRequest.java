@@ -80,3 +80,4 @@ public class CreateInventoryMovementRequest {
         this.movementDate = movementDate;
     }
 }
+

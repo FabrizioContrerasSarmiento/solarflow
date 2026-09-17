@@ -109,3 +109,4 @@ public class InventoryController {
         return ResponseEntity.ok(inventoryService.getProductMovements(productId, pageable));
     }
 }
+

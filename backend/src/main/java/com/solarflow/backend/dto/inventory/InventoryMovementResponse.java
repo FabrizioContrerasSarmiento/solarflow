@@ -195,3 +195,4 @@ public class InventoryMovementResponse {
         this.createdAt = createdAt;
     }
 }
+

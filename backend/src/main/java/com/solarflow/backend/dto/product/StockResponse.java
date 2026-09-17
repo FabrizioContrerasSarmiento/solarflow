@@ -94,3 +94,4 @@ public class StockResponse {
         this.active = active;
     }
 }
+

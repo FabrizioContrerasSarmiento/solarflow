@@ -11,3 +11,4 @@ import org.springframework.stereotype.Repository;
 public interface InventoryMovementRepository extends JpaRepository<InventoryMovement, Long>, JpaSpecificationExecutor<InventoryMovement> {
     Page<InventoryMovement> findByProductIdOrderByMovementDateDesc(Long productId, Pageable pageable);
 }
+

@@ -5,3 +5,4 @@ public enum InventoryMovementType {
     OUT,
     ADJUSTMENT
 }
+
