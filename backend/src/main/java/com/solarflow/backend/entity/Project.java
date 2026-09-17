@@ -5,7 +5,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "projects")
+@Table(name = "projects", indexes = {
+        @Index(name = "idx_project_status", columnList = "status"),
+        @Index(name = "idx_project_customer", columnList = "customer_id"),
+        @Index(name = "idx_project_responsible_user", columnList = "responsible_user_id")
+})
 public class Project {
 
     @Id
@@ -21,11 +25,20 @@ public class Project {
     @Column(nullable = false)
     private ProjectStatus status;
 
+    @Column(nullable = false)
+    private Integer progress = 0;
+
     @Column(name = "start_date")
     private LocalDate startDate;
 
     @Column(name = "estimated_end_date")
     private LocalDate estimatedEndDate;
+
+    @Column(name = "installation_address")
+    private String installationAddress;
+
+    @Column(name = "installation_notes")
+    private String installationNotes;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_id", nullable = false)
@@ -38,6 +51,9 @@ public class Project {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     public Project() {}
 
     public Project(String name, String description, ProjectStatus status, LocalDate startDate, LocalDate estimatedEndDate, Customer customer, User responsibleUser) {
@@ -48,6 +64,7 @@ public class Project {
         this.estimatedEndDate = estimatedEndDate;
         this.customer = customer;
         this.responsibleUser = responsibleUser;
+        this.progress = (status == ProjectStatus.COMPLETED) ? 100 : 0;
     }
 
     @PrePersist
@@ -55,6 +72,14 @@ public class Project {
         if (this.createdAt == null) {
             this.createdAt = LocalDateTime.now();
         }
+        if (this.updatedAt == null) {
+            this.updatedAt = LocalDateTime.now();
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -89,6 +114,14 @@ public class Project {
         this.status = status;
     }
 
+    public Integer getProgress() {
+        return progress;
+    }
+
+    public void setProgress(Integer progress) {
+        this.progress = progress;
+    }
+
     public LocalDate getStartDate() {
         return startDate;
     }
@@ -103,6 +136,22 @@ public class Project {
 
     public void setEstimatedEndDate(LocalDate estimatedEndDate) {
         this.estimatedEndDate = estimatedEndDate;
+    }
+
+    public String getInstallationAddress() {
+        return installationAddress;
+    }
+
+    public void setInstallationAddress(String installationAddress) {
+        this.installationAddress = installationAddress;
+    }
+
+    public String getInstallationNotes() {
+        return installationNotes;
+    }
+
+    public void setInstallationNotes(String installationNotes) {
+        this.installationNotes = installationNotes;
     }
 
     public Customer getCustomer() {
@@ -128,5 +177,12 @@ public class Project {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
-}
 
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}

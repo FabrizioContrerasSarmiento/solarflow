@@ -12,28 +12,36 @@ public class ProjectResponse {
     private String name;
     private String description;
     private ProjectStatus status;
+    private Integer progress;
     private LocalDate startDate;
     private LocalDate estimatedEndDate;
+    private String installationAddress;
+    private String installationNotes;
     private Long customerId;
     private String customerName;
     private Long responsibleUserId;
     private String responsibleUserName;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public ProjectResponse() {}
 
-    public ProjectResponse(Long id, String name, String description, ProjectStatus status, LocalDate startDate, LocalDate estimatedEndDate, Long customerId, String customerName, Long responsibleUserId, String responsibleUserName, LocalDateTime createdAt) {
+    public ProjectResponse(Long id, String name, String description, ProjectStatus status, Integer progress, LocalDate startDate, LocalDate estimatedEndDate, String installationAddress, String installationNotes, Long customerId, String customerName, Long responsibleUserId, String responsibleUserName, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.description = description;
         this.status = status;
+        this.progress = progress;
         this.startDate = startDate;
         this.estimatedEndDate = estimatedEndDate;
+        this.installationAddress = installationAddress;
+        this.installationNotes = installationNotes;
         this.customerId = customerId;
         this.customerName = customerName;
         this.responsibleUserId = responsibleUserId;
         this.responsibleUserName = responsibleUserName;
         this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
     }
 
     public static ProjectResponse fromEntity(Project project) {
@@ -48,13 +56,17 @@ public class ProjectResponse {
                 project.getName(),
                 project.getDescription(),
                 project.getStatus(),
+                project.getProgress(),
                 project.getStartDate(),
                 project.getEstimatedEndDate(),
+                project.getInstallationAddress(),
+                project.getInstallationNotes(),
                 custId,
                 custName,
                 respId,
                 respName,
-                project.getCreatedAt()
+                project.getCreatedAt(),
+                project.getUpdatedAt()
         );
     }
 
@@ -90,6 +102,14 @@ public class ProjectResponse {
         this.status = status;
     }
 
+    public Integer getProgress() {
+        return progress;
+    }
+
+    public void setProgress(Integer progress) {
+        this.progress = progress;
+    }
+
     public LocalDate getStartDate() {
         return startDate;
     }
@@ -104,6 +124,22 @@ public class ProjectResponse {
 
     public void setEstimatedEndDate(LocalDate estimatedEndDate) {
         this.estimatedEndDate = estimatedEndDate;
+    }
+
+    public String getInstallationAddress() {
+        return installationAddress;
+    }
+
+    public void setInstallationAddress(String installationAddress) {
+        this.installationAddress = installationAddress;
+    }
+
+    public String getInstallationNotes() {
+        return installationNotes;
+    }
+
+    public void setInstallationNotes(String installationNotes) {
+        this.installationNotes = installationNotes;
     }
 
     public Long getCustomerId() {
@@ -145,5 +181,12 @@ public class ProjectResponse {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
-}
 
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}
