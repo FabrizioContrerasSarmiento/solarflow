@@ -222,3 +222,4 @@ class AuthenticationAndAuthorizationTest {
                 .andExpect(jsonPath("$.name").value("Solar Enterprise"));
     }
 }
+

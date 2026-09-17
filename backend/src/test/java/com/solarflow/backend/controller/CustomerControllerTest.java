@@ -1,11 +1,14 @@
 package com.solarflow.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.solarflow.backend.config.CustomUserDetailsService;
+import com.solarflow.backend.config.JwtTokenProvider;
 import com.solarflow.backend.dto.customer.CreateCustomerRequest;
 import com.solarflow.backend.dto.customer.CustomerResponse;
 import com.solarflow.backend.service.CustomerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -20,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(CustomerController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class CustomerControllerTest {
 
     @Autowired
@@ -30,6 +34,12 @@ class CustomerControllerTest {
 
     @MockitoBean
     private CustomerService customerService;
+
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
+
+    @MockitoBean
+    private CustomUserDetailsService customUserDetailsService;
 
     @Test
     void getAllCustomersShouldReturn200AndList() throws Exception {
@@ -59,4 +69,3 @@ class CustomerControllerTest {
                 .andExpect(jsonPath("$.name").value("Solar Tech Inc"));
     }
 }
-

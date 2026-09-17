@@ -1,12 +1,15 @@
 package com.solarflow.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.solarflow.backend.config.CustomUserDetailsService;
+import com.solarflow.backend.config.JwtTokenProvider;
 import com.solarflow.backend.dto.user.CreateUserRequest;
 import com.solarflow.backend.dto.user.UserResponse;
 import com.solarflow.backend.entity.UserRole;
 import com.solarflow.backend.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -20,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class UserControllerTest {
 
     @Autowired
@@ -30,6 +34,12 @@ class UserControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
+
+    @MockitoBean
+    private CustomUserDetailsService customUserDetailsService;
 
     @Test
     void createUserShouldReturn201WithoutExposingPassword() throws Exception {
@@ -47,4 +57,3 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.password").doesNotExist());
     }
 }
-

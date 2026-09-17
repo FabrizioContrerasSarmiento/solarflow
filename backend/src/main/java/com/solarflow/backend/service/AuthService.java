@@ -58,3 +58,4 @@ public class AuthService {
         return new LoginResponse(token, "Bearer", expiresIn, UserResponse.fromEntity(user));
     }
 }
+
