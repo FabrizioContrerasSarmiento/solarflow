@@ -25,3 +25,4 @@ class HealthControllerTest {
                 .andExpect(jsonPath("$.application").value("SolarFlow"));
     }
 }
+

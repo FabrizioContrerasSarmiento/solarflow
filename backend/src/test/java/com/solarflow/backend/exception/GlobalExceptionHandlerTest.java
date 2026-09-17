@@ -60,3 +60,4 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.path").value("/test-exception/business"));
     }
 }
+

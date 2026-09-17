@@ -15,3 +15,4 @@ public class HealthController {
         return ResponseEntity.ok(new HealthResponse("UP", "SolarFlow"));
     }
 }
+

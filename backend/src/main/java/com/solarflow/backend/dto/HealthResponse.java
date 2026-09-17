@@ -27,3 +27,4 @@ public class HealthResponse {
         this.application = application;
     }
 }
+

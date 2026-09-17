@@ -1,0 +1,115 @@
+package com.solarflow.backend.dto.sale;
+
+import com.solarflow.backend.entity.Sale;
+import com.solarflow.backend.entity.SaleStatus;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+public class SaleResponse {
+
+    private Long id;
+    private Long customerId;
+    private String customerName;
+    private Long projectId;
+    private String projectName;
+    private BigDecimal amount;
+    private SaleStatus status;
+    private LocalDateTime saleDate;
+
+    public SaleResponse() {}
+
+    public SaleResponse(Long id, Long customerId, String customerName, Long projectId, String projectName, BigDecimal amount, SaleStatus status, LocalDateTime saleDate) {
+        this.id = id;
+        this.customerId = customerId;
+        this.customerName = customerName;
+        this.projectId = projectId;
+        this.projectName = projectName;
+        this.amount = amount;
+        this.status = status;
+        this.saleDate = saleDate;
+    }
+
+    public static SaleResponse fromEntity(Sale sale) {
+        if (sale == null) return null;
+        Long custId = sale.getCustomer() != null ? sale.getCustomer().getId() : null;
+        String custName = sale.getCustomer() != null ? sale.getCustomer().getName() : null;
+        Long projId = sale.getProject() != null ? sale.getProject().getId() : null;
+        String projName = sale.getProject() != null ? sale.getProject().getName() : null;
+
+        return new SaleResponse(
+                sale.getId(),
+                custId,
+                custName,
+                projId,
+                projName,
+                sale.getAmount(),
+                sale.getStatus(),
+                sale.getSaleDate()
+        );
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public void setCustomerName(String customerName) {
+        this.customerName = customerName;
+    }
+
+    public Long getProjectId() {
+        return projectId;
+    }
+
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
+    }
+
+    public String getProjectName() {
+        return projectName;
+    }
+
+    public void setProjectName(String projectName) {
+        this.projectName = projectName;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
+    public SaleStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(SaleStatus status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getSaleDate() {
+        return saleDate;
+    }
+
+    public void setSaleDate(LocalDateTime saleDate) {
+        this.saleDate = saleDate;
+    }
+}
