@@ -42,14 +42,14 @@ class CustomerControllerTest {
     private CustomUserDetailsService customUserDetailsService;
 
     @Test
-    void getAllCustomersShouldReturn200AndList() throws Exception {
+    void getAllCustomersShouldReturn200AndPage() throws Exception {
         CustomerResponse customer = new CustomerResponse(1L, "Solar Tech Inc", "contact@solartech.com", "123456789", "123 Solar Way", "TAX-99", true, LocalDateTime.now());
-        given(customerService.getAllCustomers()).willReturn(List.of(customer));
+        given(customerService.getAllCustomers(any(), any(), any())).willReturn(new org.springframework.data.domain.PageImpl<>(List.of(customer)));
 
         mockMvc.perform(get("/api/customers"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].name").value("Solar Tech Inc"));
+                .andExpect(jsonPath("$.content[0].id").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Solar Tech Inc"));
     }
 
     @Test
