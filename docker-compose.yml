@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: solarflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: solarflow
+      POSTGRES_USER: solarflow
+      POSTGRES_PASSWORD: solarflow_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - solarflow_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  solarflow_postgres_data:
