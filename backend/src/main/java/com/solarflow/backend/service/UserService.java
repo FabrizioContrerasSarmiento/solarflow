@@ -7,6 +7,7 @@ import com.solarflow.backend.entity.User;
 import com.solarflow.backend.exception.ResourceConflictException;
 import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,9 +18,11 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
@@ -44,7 +47,7 @@ public class UserService {
         User user = new User();
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword()); // Raw password stored in Phase 2
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole(request.getRole());
         user.setActive(true);
 
@@ -64,7 +67,7 @@ public class UserService {
         user.setEmail(request.getEmail());
         user.setRole(request.getRole());
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
-            user.setPassword(request.getPassword());
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
         }
         if (request.getActive() != null) {
             user.setActive(request.getActive());
@@ -81,4 +84,3 @@ public class UserService {
         userRepository.deleteById(id);
     }
 }
-
