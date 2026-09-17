@@ -8,6 +8,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 @Repository
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
@@ -20,4 +24,7 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             @Param("categoryId") Long categoryId,
             @Param("search") String search,
             Pageable pageable);
+
+    @Query("SELECT COALESCE(SUM(e.amount), 0.00) FROM Expense e WHERE e.active = true AND e.expenseDate >= :startDate AND e.expenseDate <= :endDate")
+    BigDecimal sumActiveExpenses(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

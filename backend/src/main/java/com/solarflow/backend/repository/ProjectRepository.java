@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -29,4 +30,13 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             @Param("responsibleUserId") Long responsibleUserId,
             @Param("search") String search,
             Pageable pageable);
+
+    @Query("SELECT COUNT(p) FROM Project p WHERE p.status IN (com.solarflow.backend.entity.ProjectStatus.IN_PROGRESS, com.solarflow.backend.entity.ProjectStatus.PLANNED, com.solarflow.backend.entity.ProjectStatus.PAUSED) AND p.createdAt >= :startDate AND p.createdAt <= :endDate")
+    long countActiveProjects(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+
+    @Query("SELECT COUNT(p) FROM Project p WHERE p.status = com.solarflow.backend.entity.ProjectStatus.COMPLETED AND p.createdAt >= :startDate AND p.createdAt <= :endDate")
+    long countCompletedProjects(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+
+    @Query("SELECT p.status, COUNT(p) FROM Project p GROUP BY p.status")
+    List<Object[]> countProjectsGroupedByStatus();
 }

@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
+
 @Repository
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
@@ -24,8 +26,12 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
             "(:search IS NULL OR :search = '' OR " +
             "LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(c.email) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(c.phone) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(c.taxId) LIKE LOWER(CONCAT('%', :search, '%')))")
-    Page<Customer> findAllWithFilters(@Param("active") Boolean active, @Param("search") String search, Pageable pageable);
-}
+    Page<Customer> findAllWithFilters(
+            @Param("active") Boolean active,
+            @Param("search") String search,
+            Pageable pageable);
 
+    @Query("SELECT COUNT(c) FROM Customer c WHERE c.active = true AND c.createdAt >= :startDate AND c.createdAt <= :endDate")
+    long countActiveCustomers(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+}

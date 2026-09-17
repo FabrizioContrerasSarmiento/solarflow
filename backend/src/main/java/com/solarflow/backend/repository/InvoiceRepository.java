@@ -9,6 +9,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
 @Repository
 public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
@@ -23,5 +26,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
             @Param("customerId") Long customerId,
             @Param("status") InvoiceStatus status,
             Pageable pageable);
-}
 
+    @Query("SELECT COALESCE(SUM(i.amount - COALESCE((SELECT SUM(p.amount) FROM Payment p WHERE p.invoice = i AND p.status = com.solarflow.backend.entity.PaymentStatus.COMPLETED), 0.00)), 0.00) " +
+            "FROM Invoice i WHERE i.status != com.solarflow.backend.entity.InvoiceStatus.CANCELLED " +
+            "AND i.status != com.solarflow.backend.entity.InvoiceStatus.PAID " +
+            "AND i.issueDate >= :startDate AND i.issueDate <= :endDate")
+    BigDecimal sumPendingPayments(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+}
