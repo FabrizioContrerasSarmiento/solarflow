@@ -3,17 +3,16 @@ package com.solarflow.backend.dto.expense;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class UpdateExpenseRequest {
 
-    @NotBlank(message = "Expense description is required")
+    @NotBlank(message = "Description is required")
     private String description;
 
     @NotNull(message = "Amount is required")
-    @DecimalMin(value = "0.01", message = "Amount must be greater than zero")
+    @DecimalMin(value = "0.01", message = "Expense amount must be greater than zero")
     private BigDecimal amount;
 
     private Long categoryId;
@@ -53,4 +52,3 @@ public class UpdateExpenseRequest {
         this.expenseDate = expenseDate;
     }
 }
-

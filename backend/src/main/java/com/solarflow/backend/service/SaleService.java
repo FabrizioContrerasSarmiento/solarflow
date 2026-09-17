@@ -6,10 +6,13 @@ import com.solarflow.backend.dto.sale.UpdateSaleRequest;
 import com.solarflow.backend.entity.Customer;
 import com.solarflow.backend.entity.Project;
 import com.solarflow.backend.entity.Sale;
+import com.solarflow.backend.entity.SaleStatus;
 import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.CustomerRepository;
 import com.solarflow.backend.repository.ProjectRepository;
 import com.solarflow.backend.repository.SaleRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +30,12 @@ public class SaleService {
         this.saleRepository = saleRepository;
         this.customerRepository = customerRepository;
         this.projectRepository = projectRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SaleResponse> getAllSales(Long customerId, Long projectId, SaleStatus status, Pageable pageable) {
+        return saleRepository.findAllWithFilters(customerId, projectId, status, pageable)
+                .map(SaleResponse::fromEntity);
     }
 
     @Transactional(readOnly = true)
@@ -51,6 +60,7 @@ public class SaleService {
         if (request.getProjectId() != null) {
             project = projectRepository.findById(request.getProjectId())
                     .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + request.getProjectId()));
+            validateProjectBelongsToCustomer(project, customer);
         }
 
         Sale sale = new Sale();
@@ -75,6 +85,7 @@ public class SaleService {
         if (request.getProjectId() != null) {
             project = projectRepository.findById(request.getProjectId())
                     .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + request.getProjectId()));
+            validateProjectBelongsToCustomer(project, customer);
         }
 
         sale.setCustomer(customer);
@@ -95,5 +106,10 @@ public class SaleService {
         }
         saleRepository.deleteById(id);
     }
-}
 
+    private void validateProjectBelongsToCustomer(Project project, Customer customer) {
+        if (project.getCustomer() == null || !project.getCustomer().getId().equals(customer.getId())) {
+            throw new IllegalArgumentException("Project does not belong to the specified customer");
+        }
+    }
+}

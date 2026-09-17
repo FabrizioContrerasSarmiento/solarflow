@@ -16,10 +16,12 @@ public class SaleResponse {
     private BigDecimal amount;
     private SaleStatus status;
     private LocalDateTime saleDate;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public SaleResponse() {}
 
-    public SaleResponse(Long id, Long customerId, String customerName, Long projectId, String projectName, BigDecimal amount, SaleStatus status, LocalDateTime saleDate) {
+    public SaleResponse(Long id, Long customerId, String customerName, Long projectId, String projectName, BigDecimal amount, SaleStatus status, LocalDateTime saleDate, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.customerId = customerId;
         this.customerName = customerName;
@@ -28,6 +30,8 @@ public class SaleResponse {
         this.amount = amount;
         this.status = status;
         this.saleDate = saleDate;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
     }
 
     public static SaleResponse fromEntity(Sale sale) {
@@ -45,7 +49,9 @@ public class SaleResponse {
                 projName,
                 sale.getAmount(),
                 sale.getStatus(),
-                sale.getSaleDate()
+                sale.getSaleDate(),
+                sale.getCreatedAt(),
+                sale.getUpdatedAt()
         );
     }
 
@@ -112,5 +118,20 @@ public class SaleResponse {
     public void setSaleDate(LocalDateTime saleDate) {
         this.saleDate = saleDate;
     }
-}
 
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}

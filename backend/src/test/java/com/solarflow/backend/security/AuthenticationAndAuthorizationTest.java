@@ -7,8 +7,7 @@ import com.solarflow.backend.dto.customer.CreateCustomerRequest;
 import com.solarflow.backend.dto.user.CreateUserRequest;
 import com.solarflow.backend.entity.User;
 import com.solarflow.backend.entity.UserRole;
-import com.solarflow.backend.repository.CustomerRepository;
-import com.solarflow.backend.repository.UserRepository;
+import com.solarflow.backend.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +39,24 @@ class AuthenticationAndAuthorizationTest {
     private CustomerRepository customerRepository;
 
     @Autowired
+    private ProjectRepository projectRepository;
+
+    @Autowired
+    private SaleRepository saleRepository;
+
+    @Autowired
+    private QuoteRepository quoteRepository;
+
+    @Autowired
+    private QuoteItemRepository quoteItemRepository;
+
+    @Autowired
+    private InvoiceRepository invoiceRepository;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -56,6 +73,12 @@ class AuthenticationAndAuthorizationTest {
 
     @BeforeEach
     void setUp() {
+        paymentRepository.deleteAll();
+        invoiceRepository.deleteAll();
+        quoteItemRepository.deleteAll();
+        quoteRepository.deleteAll();
+        saleRepository.deleteAll();
+        projectRepository.deleteAll();
         customerRepository.deleteAll();
         userRepository.deleteAll();
 

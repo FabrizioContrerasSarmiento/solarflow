@@ -8,6 +8,8 @@ import com.solarflow.backend.entity.Expense;
 import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.CategoryRepository;
 import com.solarflow.backend.repository.ExpenseRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,8 +28,15 @@ public class ExpenseService {
     }
 
     @Transactional(readOnly = true)
+    public Page<ExpenseResponse> getAllExpenses(Long categoryId, String search, Pageable pageable) {
+        return expenseRepository.findAllWithFilters(categoryId, search, pageable)
+                .map(ExpenseResponse::fromEntity);
+    }
+
+    @Transactional(readOnly = true)
     public List<ExpenseResponse> getAllExpenses() {
         return expenseRepository.findAll().stream()
+                .filter(Expense::isActive)
                 .map(ExpenseResponse::fromEntity)
                 .toList();
     }
@@ -51,6 +60,7 @@ public class ExpenseService {
         expense.setAmount(request.getAmount());
         expense.setCategory(category);
         expense.setExpenseDate(request.getExpenseDate());
+        expense.setActive(true);
 
         Expense saved = expenseRepository.save(expense);
         return ExpenseResponse.fromEntity(saved);
@@ -78,10 +88,9 @@ public class ExpenseService {
     }
 
     public void deleteExpense(Long id) {
-        if (!expenseRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Expense not found with id: " + id);
-        }
-        expenseRepository.deleteById(id);
+        Expense expense = expenseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Expense not found with id: " + id));
+        expense.setActive(false);
+        expenseRepository.save(expense);
     }
 }
-

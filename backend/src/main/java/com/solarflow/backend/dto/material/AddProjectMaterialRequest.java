@@ -48,3 +48,4 @@ public class AddProjectMaterialRequest {
         this.notes = notes;
     }
 }
+

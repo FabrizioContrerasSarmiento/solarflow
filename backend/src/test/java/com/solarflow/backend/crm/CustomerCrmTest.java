@@ -45,6 +45,18 @@ class CustomerCrmTest {
     private SaleRepository saleRepository;
 
     @Autowired
+    private QuoteRepository quoteRepository;
+
+    @Autowired
+    private QuoteItemRepository quoteItemRepository;
+
+    @Autowired
+    private InvoiceRepository invoiceRepository;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -59,6 +71,10 @@ class CustomerCrmTest {
 
     @BeforeEach
     void setUp() {
+        paymentRepository.deleteAll();
+        invoiceRepository.deleteAll();
+        quoteItemRepository.deleteAll();
+        quoteRepository.deleteAll();
         saleRepository.deleteAll();
         projectRepository.deleteAll();
         customerRepository.deleteAll();

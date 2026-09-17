@@ -49,6 +49,21 @@ class ProjectModuleTest {
     private CustomerRepository customerRepository;
 
     @Autowired
+    private SaleRepository saleRepository;
+
+    @Autowired
+    private QuoteRepository quoteRepository;
+
+    @Autowired
+    private QuoteItemRepository quoteItemRepository;
+
+    @Autowired
+    private InvoiceRepository invoiceRepository;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -66,6 +81,11 @@ class ProjectModuleTest {
 
     @BeforeEach
     void setUp() {
+        paymentRepository.deleteAll();
+        invoiceRepository.deleteAll();
+        quoteItemRepository.deleteAll();
+        quoteRepository.deleteAll();
+        saleRepository.deleteAll();
         projectMaterialRepository.deleteAll();
         projectRepository.deleteAll();
         productRepository.deleteAll();
@@ -355,3 +375,4 @@ class ProjectModuleTest {
                 .andExpect(status().isNoContent());
     }
 }
+

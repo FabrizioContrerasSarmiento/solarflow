@@ -1,9 +1,9 @@
 package com.solarflow.backend.dto.expense;
 
 import com.solarflow.backend.entity.Expense;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class ExpenseResponse {
 
@@ -13,16 +13,22 @@ public class ExpenseResponse {
     private Long categoryId;
     private String categoryName;
     private LocalDate expenseDate;
+    private boolean active;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public ExpenseResponse() {}
 
-    public ExpenseResponse(Long id, String description, BigDecimal amount, Long categoryId, String categoryName, LocalDate expenseDate) {
+    public ExpenseResponse(Long id, String description, BigDecimal amount, Long categoryId, String categoryName, LocalDate expenseDate, boolean active, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.description = description;
         this.amount = amount;
         this.categoryId = categoryId;
         this.categoryName = categoryName;
         this.expenseDate = expenseDate;
+        this.active = active;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
     }
 
     public static ExpenseResponse fromEntity(Expense expense) {
@@ -36,7 +42,10 @@ public class ExpenseResponse {
                 expense.getAmount(),
                 catId,
                 catName,
-                expense.getExpenseDate()
+                expense.getExpenseDate(),
+                expense.isActive(),
+                expense.getCreatedAt(),
+                expense.getUpdatedAt()
         );
     }
 
@@ -87,5 +96,28 @@ public class ExpenseResponse {
     public void setExpenseDate(LocalDate expenseDate) {
         this.expenseDate = expenseDate;
     }
-}
 
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}

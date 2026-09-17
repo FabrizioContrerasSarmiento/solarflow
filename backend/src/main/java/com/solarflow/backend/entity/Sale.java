@@ -5,7 +5,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "sales")
+@Table(name = "sales", indexes = {
+        @Index(name = "idx_sale_customer", columnList = "customer_id"),
+        @Index(name = "idx_sale_project", columnList = "project_id"),
+        @Index(name = "idx_sale_status", columnList = "status")
+})
 public class Sale {
 
     @Id
@@ -30,6 +34,12 @@ public class Sale {
     @Column(name = "sale_date", nullable = false)
     private LocalDateTime saleDate;
 
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     public Sale() {}
 
     public Sale(Customer customer, Project project, BigDecimal amount, SaleStatus status, LocalDateTime saleDate) {
@@ -45,6 +55,17 @@ public class Sale {
         if (this.saleDate == null) {
             this.saleDate = LocalDateTime.now();
         }
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+        if (this.updatedAt == null) {
+            this.updatedAt = LocalDateTime.now();
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -94,5 +115,20 @@ public class Sale {
     public void setSaleDate(LocalDateTime saleDate) {
         this.saleDate = saleDate;
     }
-}
 
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}
