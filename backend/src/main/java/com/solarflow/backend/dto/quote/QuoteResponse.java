@@ -173,3 +173,4 @@ public class QuoteResponse {
         this.updatedAt = updatedAt;
     }
 }
+

@@ -7,9 +7,14 @@ import com.solarflow.backend.entity.Category;
 import com.solarflow.backend.exception.ResourceConflictException;
 import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.CategoryRepository;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -30,6 +35,28 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
+    public Page<CategoryResponse> getCategories(String search, Boolean active, Pageable pageable) {
+        Specification<Category> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (search != null && !search.trim().isEmpty()) {
+                String searchPattern = "%" + search.trim().toLowerCase() + "%";
+                Predicate nameLike = cb.like(cb.lower(root.get("name")), searchPattern);
+                Predicate descLike = cb.like(cb.lower(root.get("description")), searchPattern);
+                predicates.add(cb.or(nameLike, descLike));
+            }
+
+            if (active != null) {
+                predicates.add(cb.equal(root.get("active"), active));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        return categoryRepository.findAll(spec, pageable).map(CategoryResponse::fromEntity);
+    }
+
+    @Transactional(readOnly = true)
     public CategoryResponse getCategoryById(Long id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
@@ -37,13 +64,17 @@ public class CategoryService {
     }
 
     public CategoryResponse createCategory(CreateCategoryRequest request) {
-        if (categoryRepository.existsByName(request.getName())) {
+        if (request.getName() == null || request.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Category name cannot be blank");
+        }
+        if (categoryRepository.existsByNameIgnoreCase(request.getName().trim())) {
             throw new ResourceConflictException("Category with name '" + request.getName() + "' already exists");
         }
 
         Category category = new Category();
-        category.setName(request.getName());
+        category.setName(request.getName().trim());
         category.setDescription(request.getDescription());
+        category.setActive(true);
 
         Category saved = categoryRepository.save(category);
         return CategoryResponse.fromEntity(saved);
@@ -53,11 +84,15 @@ public class CategoryService {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
 
-        if (!category.getName().equalsIgnoreCase(request.getName()) && categoryRepository.existsByName(request.getName())) {
+        if (request.getName() == null || request.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Category name cannot be blank");
+        }
+
+        if (!category.getName().equalsIgnoreCase(request.getName().trim()) && categoryRepository.existsByNameIgnoreCase(request.getName().trim())) {
             throw new ResourceConflictException("Category with name '" + request.getName() + "' already exists");
         }
 
-        category.setName(request.getName());
+        category.setName(request.getName().trim());
         category.setDescription(request.getDescription());
 
         Category updated = categoryRepository.save(category);
@@ -65,10 +100,9 @@ public class CategoryService {
     }
 
     public void deleteCategory(Long id) {
-        if (!categoryRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Category not found with id: " + id);
-        }
-        categoryRepository.deleteById(id);
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
+        category.setActive(false);
+        categoryRepository.save(category);
     }
 }
-

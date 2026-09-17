@@ -51,3 +51,4 @@ public class CreateQuoteItemRequest {
         this.unitPrice = unitPrice;
     }
 }
+

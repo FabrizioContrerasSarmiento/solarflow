@@ -97,3 +97,4 @@ public class QuoteItem {
         this.subtotal = subtotal;
     }
 }
+

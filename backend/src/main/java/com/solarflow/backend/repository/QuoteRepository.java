@@ -22,3 +22,4 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
             @Param("status") QuoteStatus status,
             Pageable pageable);
 }
+

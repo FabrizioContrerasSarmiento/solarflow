@@ -3,6 +3,7 @@ package com.solarflow.backend.dto.product;
 import com.solarflow.backend.entity.Product;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public class ProductResponse {
 
@@ -13,12 +14,16 @@ public class ProductResponse {
     private BigDecimal price;
     private Integer stock;
     private Integer minimumStock;
+    private boolean lowStock;
     private Long categoryId;
     private String categoryName;
+    private boolean active;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public ProductResponse() {}
 
-    public ProductResponse(Long id, String name, String description, String sku, BigDecimal price, Integer stock, Integer minimumStock, Long categoryId, String categoryName) {
+    public ProductResponse(Long id, String name, String description, String sku, BigDecimal price, Integer stock, Integer minimumStock, boolean lowStock, Long categoryId, String categoryName, boolean active, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -26,14 +31,20 @@ public class ProductResponse {
         this.price = price;
         this.stock = stock;
         this.minimumStock = minimumStock;
+        this.lowStock = lowStock;
         this.categoryId = categoryId;
         this.categoryName = categoryName;
+        this.active = active;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
     }
 
     public static ProductResponse fromEntity(Product product) {
         if (product == null) return null;
         Long catId = product.getCategory() != null ? product.getCategory().getId() : null;
         String catName = product.getCategory() != null ? product.getCategory().getName() : null;
+
+        boolean isLow = product.getStock() != null && product.getMinimumStock() != null && product.getStock() <= product.getMinimumStock();
 
         return new ProductResponse(
                 product.getId(),
@@ -43,8 +54,12 @@ public class ProductResponse {
                 product.getPrice(),
                 product.getStock(),
                 product.getMinimumStock(),
+                isLow,
                 catId,
-                catName
+                catName,
+                product.isActive(),
+                product.getCreatedAt(),
+                product.getUpdatedAt()
         );
     }
 
@@ -104,6 +119,14 @@ public class ProductResponse {
         this.minimumStock = minimumStock;
     }
 
+    public boolean isLowStock() {
+        return lowStock;
+    }
+
+    public void setLowStock(boolean lowStock) {
+        this.lowStock = lowStock;
+    }
+
     public Long getCategoryId() {
         return categoryId;
     }
@@ -119,5 +142,28 @@ public class ProductResponse {
     public void setCategoryName(String categoryName) {
         this.categoryName = categoryName;
     }
-}
 
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}

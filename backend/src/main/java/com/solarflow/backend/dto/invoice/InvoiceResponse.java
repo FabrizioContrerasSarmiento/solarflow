@@ -198,3 +198,4 @@ public class InvoiceResponse {
         this.updatedAt = updatedAt;
     }
 }
+

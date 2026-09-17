@@ -45,6 +45,9 @@ class CustomerCrmTest {
     private SaleRepository saleRepository;
 
     @Autowired
+    private InventoryMovementRepository inventoryMovementRepository;
+
+    @Autowired
     private QuoteRepository quoteRepository;
 
     @Autowired
@@ -55,6 +58,18 @@ class CustomerCrmTest {
 
     @Autowired
     private PaymentRepository paymentRepository;
+
+    @Autowired
+    private ExpenseRepository expenseRepository;
+
+    @Autowired
+    private ProjectMaterialRepository projectMaterialRepository;
+
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -71,14 +86,19 @@ class CustomerCrmTest {
 
     @BeforeEach
     void setUp() {
-        paymentRepository.deleteAll();
-        invoiceRepository.deleteAll();
-        quoteItemRepository.deleteAll();
-        quoteRepository.deleteAll();
-        saleRepository.deleteAll();
-        projectRepository.deleteAll();
-        customerRepository.deleteAll();
-        userRepository.deleteAll();
+        inventoryMovementRepository.deleteAllInBatch();
+        paymentRepository.deleteAllInBatch();
+        invoiceRepository.deleteAllInBatch();
+        quoteItemRepository.deleteAllInBatch();
+        quoteRepository.deleteAllInBatch();
+        saleRepository.deleteAllInBatch();
+        expenseRepository.deleteAllInBatch();
+        projectMaterialRepository.deleteAllInBatch();
+        projectRepository.deleteAllInBatch();
+        productRepository.deleteAllInBatch();
+        categoryRepository.deleteAllInBatch();
+        customerRepository.deleteAllInBatch();
+        userRepository.deleteAllInBatch();
 
         User admin = userRepository.save(new User("Admin User", "admin.crm@solarflow.com", passwordEncoder.encode("password"), UserRole.ADMIN));
         User manager = userRepository.save(new User("Manager User", "manager.crm@solarflow.com", passwordEncoder.encode("password"), UserRole.MANAGER));

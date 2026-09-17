@@ -90,3 +90,4 @@ public class UpdateInvoiceRequest {
         this.dueDate = dueDate;
     }
 }
+

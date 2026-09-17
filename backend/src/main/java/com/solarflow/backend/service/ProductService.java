@@ -2,6 +2,7 @@ package com.solarflow.backend.service;
 
 import com.solarflow.backend.dto.product.CreateProductRequest;
 import com.solarflow.backend.dto.product.ProductResponse;
+import com.solarflow.backend.dto.product.StockResponse;
 import com.solarflow.backend.dto.product.UpdateProductRequest;
 import com.solarflow.backend.entity.Category;
 import com.solarflow.backend.entity.Product;
@@ -9,9 +10,14 @@ import com.solarflow.backend.exception.ResourceConflictException;
 import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.CategoryRepository;
 import com.solarflow.backend.repository.ProductRepository;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -34,13 +40,61 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public Page<ProductResponse> getProducts(String search, Long categoryId, Boolean active, Boolean lowStock, Pageable pageable) {
+        Specification<Product> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (search != null && !search.trim().isEmpty()) {
+                String searchPattern = "%" + search.trim().toLowerCase() + "%";
+                Predicate nameLike = cb.like(cb.lower(root.get("name")), searchPattern);
+                Predicate descLike = cb.like(cb.lower(root.get("description")), searchPattern);
+                Predicate skuLike = cb.like(cb.lower(root.get("sku")), searchPattern);
+                predicates.add(cb.or(nameLike, descLike, skuLike));
+            }
+
+            if (categoryId != null) {
+                predicates.add(cb.equal(root.get("category").get("id"), categoryId));
+            }
+
+            if (active != null) {
+                predicates.add(cb.equal(root.get("active"), active));
+            }
+
+            if (Boolean.TRUE.equals(lowStock)) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("stock"), root.get("minimumStock")));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        return productRepository.findAll(spec, pageable).map(ProductResponse::fromEntity);
+    }
+
+    @Transactional(readOnly = true)
     public ProductResponse getProductById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
         return ProductResponse.fromEntity(product);
     }
 
+    @Transactional(readOnly = true)
+    public StockResponse getProductStock(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        return StockResponse.fromEntity(product);
+    }
+
     public ProductResponse createProduct(CreateProductRequest request) {
+        if (request.getMinimumStock() != null && request.getMinimumStock() < 0) {
+            throw new IllegalArgumentException("Minimum stock cannot be negative");
+        }
+        if (request.getStock() != null && request.getStock() < 0) {
+            throw new IllegalArgumentException("Stock cannot be negative");
+        }
+        if (request.getPrice() != null && request.getPrice().compareTo(java.math.BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Price cannot be negative");
+        }
+
         if (productRepository.existsBySku(request.getSku())) {
             throw new ResourceConflictException("Product with SKU '" + request.getSku() + "' already exists");
         }
@@ -59,6 +113,7 @@ public class ProductService {
         product.setStock(request.getStock());
         product.setMinimumStock(request.getMinimumStock());
         product.setCategory(category);
+        product.setActive(true);
 
         Product saved = productRepository.save(product);
         return ProductResponse.fromEntity(saved);
@@ -67,6 +122,16 @@ public class ProductService {
     public ProductResponse updateProduct(Long id, UpdateProductRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+
+        if (request.getMinimumStock() != null && request.getMinimumStock() < 0) {
+            throw new IllegalArgumentException("Minimum stock cannot be negative");
+        }
+        if (request.getStock() != null && request.getStock() < 0) {
+            throw new IllegalArgumentException("Stock cannot be negative");
+        }
+        if (request.getPrice() != null && request.getPrice().compareTo(java.math.BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Price cannot be negative");
+        }
 
         if (!product.getSku().equalsIgnoreCase(request.getSku()) && productRepository.existsBySku(request.getSku())) {
             throw new ResourceConflictException("Product with SKU '" + request.getSku() + "' already exists");
@@ -91,10 +156,9 @@ public class ProductService {
     }
 
     public void deleteProduct(Long id) {
-        if (!productRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Product not found with id: " + id);
-        }
-        productRepository.deleteById(id);
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        product.setActive(false);
+        productRepository.save(product);
     }
 }
-

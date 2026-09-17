@@ -24,3 +24,4 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
             @Param("status") InvoiceStatus status,
             Pageable pageable);
 }
+

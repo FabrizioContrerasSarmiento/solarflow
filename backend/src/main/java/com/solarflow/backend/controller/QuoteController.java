@@ -89,3 +89,4 @@ public class QuoteController {
         return ResponseEntity.noContent().build();
     }
 }
+

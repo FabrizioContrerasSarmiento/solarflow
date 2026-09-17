@@ -14,3 +14,4 @@ public interface QuoteItemRepository extends JpaRepository<QuoteItem, Long> {
 
     Optional<QuoteItem> findByIdAndQuoteId(Long id, Long quoteId);
 }
+

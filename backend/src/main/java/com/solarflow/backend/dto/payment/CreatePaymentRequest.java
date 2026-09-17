@@ -50,3 +50,4 @@ public class CreatePaymentRequest {
         this.paymentDate = paymentDate;
     }
 }
+

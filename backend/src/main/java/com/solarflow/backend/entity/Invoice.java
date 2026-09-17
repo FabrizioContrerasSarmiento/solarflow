@@ -172,3 +172,4 @@ public class Invoice {
         this.updatedAt = updatedAt;
     }
 }
+

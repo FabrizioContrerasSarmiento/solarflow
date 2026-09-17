@@ -69,3 +69,4 @@ public class CreateQuoteRequest {
         this.items = items;
     }
 }
+

@@ -46,10 +46,19 @@ class ProjectModuleTest {
     private ProductRepository productRepository;
 
     @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private ExpenseRepository expenseRepository;
+
+    @Autowired
     private CustomerRepository customerRepository;
 
     @Autowired
     private SaleRepository saleRepository;
+
+    @Autowired
+    private InventoryMovementRepository inventoryMovementRepository;
 
     @Autowired
     private QuoteRepository quoteRepository;
@@ -81,16 +90,19 @@ class ProjectModuleTest {
 
     @BeforeEach
     void setUp() {
-        paymentRepository.deleteAll();
-        invoiceRepository.deleteAll();
-        quoteItemRepository.deleteAll();
-        quoteRepository.deleteAll();
-        saleRepository.deleteAll();
-        projectMaterialRepository.deleteAll();
-        projectRepository.deleteAll();
-        productRepository.deleteAll();
-        customerRepository.deleteAll();
-        userRepository.deleteAll();
+        inventoryMovementRepository.deleteAllInBatch();
+        paymentRepository.deleteAllInBatch();
+        invoiceRepository.deleteAllInBatch();
+        quoteItemRepository.deleteAllInBatch();
+        quoteRepository.deleteAllInBatch();
+        saleRepository.deleteAllInBatch();
+        expenseRepository.deleteAllInBatch();
+        projectMaterialRepository.deleteAllInBatch();
+        projectRepository.deleteAllInBatch();
+        productRepository.deleteAllInBatch();
+        categoryRepository.deleteAllInBatch();
+        customerRepository.deleteAllInBatch();
+        userRepository.deleteAllInBatch();
 
         User admin = userRepository.save(new User("Admin User", "admin.proj@solarflow.com", passwordEncoder.encode("password"), UserRole.ADMIN));
         User manager = userRepository.save(new User("Manager User", "manager.proj@solarflow.com", passwordEncoder.encode("password"), UserRole.MANAGER));
