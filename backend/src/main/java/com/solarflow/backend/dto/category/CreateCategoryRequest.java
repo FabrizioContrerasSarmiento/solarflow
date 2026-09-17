@@ -32,3 +32,4 @@ public class CreateCategoryRequest {
         this.description = description;
     }
 }
+

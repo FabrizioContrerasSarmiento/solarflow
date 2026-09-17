@@ -65,3 +65,4 @@ public class UpdateUserRequest {
         this.active = active;
     }
 }
+

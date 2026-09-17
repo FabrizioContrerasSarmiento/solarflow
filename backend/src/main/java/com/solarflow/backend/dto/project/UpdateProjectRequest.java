@@ -82,3 +82,4 @@ public class UpdateProjectRequest {
         this.responsibleUserId = responsibleUserId;
     }
 }
+

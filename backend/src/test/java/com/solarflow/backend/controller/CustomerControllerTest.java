@@ -59,3 +59,4 @@ class CustomerControllerTest {
                 .andExpect(jsonPath("$.name").value("Solar Tech Inc"));
     }
 }
+

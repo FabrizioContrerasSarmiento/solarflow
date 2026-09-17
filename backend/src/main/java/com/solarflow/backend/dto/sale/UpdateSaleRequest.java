@@ -65,3 +65,4 @@ public class UpdateSaleRequest {
         this.saleDate = saleDate;
     }
 }
+

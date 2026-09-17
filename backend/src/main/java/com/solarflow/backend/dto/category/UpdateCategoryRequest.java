@@ -27,3 +27,4 @@ public class UpdateCategoryRequest {
         this.description = description;
     }
 }
+

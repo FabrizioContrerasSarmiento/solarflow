@@ -96,3 +96,4 @@ public class SaleService {
         saleRepository.deleteById(id);
     }
 }
+

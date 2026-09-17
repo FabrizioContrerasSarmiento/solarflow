@@ -95,3 +95,4 @@ public class Sale {
         this.saleDate = saleDate;
     }
 }
+

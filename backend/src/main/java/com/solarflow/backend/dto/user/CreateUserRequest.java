@@ -63,3 +63,4 @@ public class CreateUserRequest {
         this.role = role;
     }
 }
+

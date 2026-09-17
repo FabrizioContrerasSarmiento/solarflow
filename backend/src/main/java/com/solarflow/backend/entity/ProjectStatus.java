@@ -6,3 +6,4 @@ public enum ProjectStatus {
     COMPLETED,
     CANCELLED
 }
+

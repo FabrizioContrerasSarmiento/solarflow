@@ -113,3 +113,4 @@ public class SaleResponse {
         this.saleDate = saleDate;
     }
 }
+

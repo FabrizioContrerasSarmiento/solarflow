@@ -89,3 +89,4 @@ public class UpdateProductRequest {
         this.categoryId = categoryId;
     }
 }
+

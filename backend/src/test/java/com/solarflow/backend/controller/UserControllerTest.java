@@ -47,3 +47,4 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.password").doesNotExist());
     }
 }
+
