@@ -4,6 +4,7 @@ import com.solarflow.backend.config.CustomOAuth2FailureHandler;
 import com.solarflow.backend.config.CustomOAuth2SuccessHandler;
 import com.solarflow.backend.config.CustomOAuth2User;
 import com.solarflow.backend.config.CustomOAuth2UserService;
+import com.solarflow.backend.config.DotenvLoader;
 import com.solarflow.backend.config.JwtTokenProvider;
 import com.solarflow.backend.entity.User;
 import com.solarflow.backend.entity.UserRole;
@@ -19,6 +20,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -41,6 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OAuth2GoogleLoginTest {
 
     static {
+        DotenvLoader.loadEnv();
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
     }
 
@@ -65,6 +69,9 @@ class OAuth2GoogleLoginTest {
     @Autowired
     private CustomOAuth2FailureHandler customOAuth2FailureHandler;
 
+    @Autowired(required = false)
+    private ClientRegistrationRepository clientRegistrationRepository;
+
     private User existingActiveUser;
     private User existingInactiveUser;
 
@@ -87,6 +94,17 @@ class OAuth2GoogleLoginTest {
         );
         inactiveUser.setActive(false);
         existingInactiveUser = userRepository.save(inactiveUser);
+    }
+
+    @Test
+    void googleOAuth2ClientRegistrationShouldBeConfiguredCorrectly() {
+        assertNotNull(clientRegistrationRepository, "ClientRegistrationRepository should be present in Spring Context");
+        ClientRegistration googleRegistration = clientRegistrationRepository.findByRegistrationId("google");
+        assertNotNull(googleRegistration, "Google ClientRegistration should be configured");
+        assertNotNull(googleRegistration.getClientId(), "Google Client ID should not be null");
+        assertNotNull(googleRegistration.getClientSecret(), "Google Client Secret should not be null");
+        assertTrue(googleRegistration.getScopes().containsAll(List.of("openid", "profile", "email")));
+        assertTrue(googleRegistration.getRedirectUri().contains("oauth2/code/{registrationId}"));
     }
 
     @Test
