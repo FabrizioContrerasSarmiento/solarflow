@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Sun, Mail, Lock, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { Button } from '../../../components/ui/Button';
@@ -11,7 +12,36 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, setSession } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const urlParams = new URLSearchParams(window.location.search);
+    const tokenParam = urlParams.get('token');
+    const errorParam = urlParams.get('error');
+
+    if (errorParam) {
+      setError(errorParam);
+    } else if (tokenParam) {
+      try {
+        const payloadBase64 = tokenParam.split('.')[1];
+        const payload = JSON.parse(atob(payloadBase64));
+        const userObj = {
+          id: payload.id || 0,
+          email: payload.sub || payload.email || '',
+          name: payload.name || payload.sub || 'Usuario Google',
+          role: payload.role || 'EMPLOYEE',
+          active: true,
+          createdAt: new Date().toISOString(),
+        };
+        setSession(tokenParam, userObj);
+        router.push('/dashboard');
+      } catch {
+        setError('Error al procesar la sesión de Google OAuth2.');
+      }
+    }
+  }, [setSession, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
