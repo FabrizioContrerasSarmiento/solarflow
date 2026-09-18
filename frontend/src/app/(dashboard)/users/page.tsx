@@ -240,12 +240,12 @@ export default function UsersPage() {
 
       {!loading && !error && data && (
         <>
-          <Table columns={columns} data={data.content} keyExtractor={(r) => r.id} />
+          <Table columns={columns} data={data?.content || []} keyExtractor={(r) => r.id} />
           <Pagination
-            currentPage={data.number}
-            totalPages={data.totalPages}
-            totalElements={data.totalElements}
-            pageSize={data.size}
+            currentPage={data.number || 0}
+            totalPages={data.totalPages || 1}
+            totalElements={data.totalElements || 0}
+            pageSize={data.size || 10}
             onPageChange={(p) => setPage(p)}
           />
         </>

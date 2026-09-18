@@ -17,12 +17,14 @@ interface TableProps<T> {
 
 export function Table<T>({
   columns,
-  data,
+  data = [],
   keyExtractor,
   emptyMessage = 'No se encontraron registros',
   onRowClick,
 }: TableProps<T>) {
-  if (data.length === 0) {
+  const safeData = Array.isArray(data) ? data : [];
+
+  if (safeData.length === 0) {
     return (
       <div className="py-12 text-center text-sm text-slate-500 bg-white rounded-xl border border-slate-200/90">
         {emptyMessage}
@@ -43,7 +45,7 @@ export function Table<T>({
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 text-slate-700">
-          {data.map((row) => (
+          {safeData.map((row) => (
             <tr
               key={keyExtractor(row)}
               onClick={() => onRowClick && onRowClick(row)}

@@ -16,7 +16,30 @@ export const userService = {
     if (role) params.append('role', role);
     if (active !== undefined) params.append('active', active.toString());
 
-    return apiRequest<PaginatedResponse<User>>(`/api/users?${params.toString()}`);
+    const res = await apiRequest<User[] | PaginatedResponse<User>>(`/api/users?${params.toString()}`);
+    if (Array.isArray(res)) {
+      let filtered = res;
+      if (search) {
+        const lower = search.toLowerCase();
+        filtered = filtered.filter(
+          (u) => u.name?.toLowerCase().includes(lower) || u.email?.toLowerCase().includes(lower)
+        );
+      }
+      if (role) {
+        filtered = filtered.filter((u) => u.role === role);
+      }
+      if (active !== undefined) {
+        filtered = filtered.filter((u) => u.active === active);
+      }
+      return {
+        content: filtered,
+        totalElements: filtered.length,
+        totalPages: 1,
+        size: filtered.length || size,
+        number: 0,
+      };
+    }
+    return res || { content: [], totalElements: 0, totalPages: 0, size, number: 0 };
   },
 
   getUserById: async (id: number): Promise<User> => {
