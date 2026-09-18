@@ -13,3 +13,4 @@ public class CustomerCreatedEvent {
         return data;
     }
 }
+

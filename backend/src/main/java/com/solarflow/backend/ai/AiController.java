@@ -24,3 +24,4 @@ public class AiController {
         return ResponseEntity.ok(response);
     }
 }
+

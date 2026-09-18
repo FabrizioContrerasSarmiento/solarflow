@@ -13,3 +13,4 @@ public class PaymentRegisteredEvent {
         return data;
     }
 }
+

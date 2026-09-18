@@ -13,3 +13,4 @@ public class LowStockEvent {
         return data;
     }
 }
+

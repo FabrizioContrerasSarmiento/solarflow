@@ -94,3 +94,4 @@ class WebhookEventListenerTest {
         verify(publisher).sendEvent(eq("LOW_STOCK"), eq(data), eq("/low-stock"));
     }
 }
+

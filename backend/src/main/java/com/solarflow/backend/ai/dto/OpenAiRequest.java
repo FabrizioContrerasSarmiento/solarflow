@@ -40,3 +40,4 @@ public class OpenAiRequest {
         this.temperature = temperature;
     }
 }
+

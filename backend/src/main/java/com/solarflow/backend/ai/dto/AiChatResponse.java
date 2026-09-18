@@ -50,3 +50,4 @@ public class AiChatResponse {
         this.timestamp = timestamp;
     }
 }
+

@@ -52,3 +52,4 @@ public class WebhookEventListener {
         webhookPublisherService.sendEvent("LOW_STOCK", event.getData(), "/low-stock");
     }
 }
+

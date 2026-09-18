@@ -34,3 +34,4 @@ public class AiChatRequest {
         this.conversationId = conversationId;
     }
 }
+

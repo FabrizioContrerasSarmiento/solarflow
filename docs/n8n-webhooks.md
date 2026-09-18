@@ -6,7 +6,7 @@ Este documento define la arquitectura, especificación técnica, formato de payl
 
 ## 1. Arquitectura General
 
-SolarFlow utiliza una arquitectura orientada a eventos (*Event-Driven Architecture*) totalmente desacoplada del motor de automatización:
+SolarFlow utiliza una arquitectura orientada a eventos (_Event-Driven Architecture_) totalmente desacoplada del motor de automatización:
 
 ```
 [ SolarFlow Business Service ]
@@ -23,21 +23,24 @@ SolarFlow utiliza una arquitectura orientada a eventos (*Event-Driven Architectu
 ```
 
 ### Principios de Diseño:
-* **Garantía Transaccional**: Los eventos solo se publican **después** de que la transacción de base de datos se haya confirmado (`AFTER_COMMIT`).
-* **Resiliencia**: Si el servidor n8n está caído, lento o responde con error (4xx/5xx), la operación de negocio en SolarFlow **nunca se revierte ni falla**.
-* **Desacoplamiento Total**: Los servicios de negocio de SolarFlow no conocen los detalles ni URLs específicas de n8n.
-* **Idempotencia**: Cada payload incluye un `eventId` (UUID único) para que n8n detecte y descarte eventos duplicados.
+
+- **Garantía Transaccional**: Los eventos solo se publican **después** de que la transacción de base de datos se haya confirmado (`AFTER_COMMIT`).
+- **Resiliencia**: Si el servidor n8n está caído, lento o responde con error (4xx/5xx), la operación de negocio en SolarFlow **nunca se revierte ni falla**.
+- **Desacoplamiento Total**: Los servicios de negocio de SolarFlow no conocen los detalles ni URLs específicas de n8n.
+- **Idempotencia**: Cada payload incluye un `eventId` (UUID único) para que n8n detecte y descarte eventos duplicados.
 
 ---
 
 ## 2. Configuración y Autenticación
 
 ### Variables de Entorno (`.env` / `application.properties`)
-* `N8N_WEBHOOK_BASE_URL`: URL base del servidor/webhook de n8n (ej. `http://localhost:5678/webhook`).
-* `N8N_WEBHOOK_SECRET`: Clave secreta compartida para autenticar las peticiones entrantes en n8n.
-* `N8N_WEBHOOK_ENABLED`: Habilita (`true`) o deshabilita (`false`) el envío de webhooks.
+
+- `N8N_WEBHOOK_BASE_URL`: URL base del servidor/webhook de n8n (ej. `http://localhost:5678/webhook`).
+- `N8N_WEBHOOK_SECRET`: Clave secreta compartida para autenticar las peticiones entrantes en n8n.
+- `N8N_WEBHOOK_ENABLED`: Habilita (`true`) o deshabilita (`false`) el envío de webhooks.
 
 ### Headers HTTP Enviados por SolarFlow
+
 Cada petición HTTP POST enviada desde SolarFlow incluye los siguientes encabezados:
 
 ```http
@@ -51,7 +54,7 @@ X-SolarFlow-Webhook-Secret: <N8N_WEBHOOK_SECRET>
 
 ## 3. Estructura Estándar del Payload Envelope
 
-Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payload Envelope*) consistente:
+Todos los webhooks de SolarFlow utilizan un formato envolvente (_Standard Payload Envelope_) consistente:
 
 ```json
 {
@@ -66,12 +69,12 @@ Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payloa
 }
 ```
 
-* `event`: Código identificador del evento de negocio.
-* `eventId`: UUID único de versión v4 generado para este evento específico.
-* `timestamp`: Fecha y hora exactas en formato ISO 8601 UTC.
-* `source`: Identificador del sistema emisor (`solarflow`).
-* `version`: Versión del esquema del payload (`1`).
-* `data`: Objeto con la información de negocio relevante del evento.
+- `event`: Código identificador del evento de negocio.
+- `eventId`: UUID único de versión v4 generado para este evento específico.
+- `timestamp`: Fecha y hora exactas en formato ISO 8601 UTC.
+- `source`: Identificador del sistema emisor (`solarflow`).
+- `version`: Versión del esquema del payload (`1`).
+- `data`: Objeto con la información de negocio relevante del evento.
 
 ---
 
@@ -79,10 +82,11 @@ Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payloa
 
 ### 4.1. CUSTOMER_CREATED
 
-* **Propósito**: Notificar cuando un nuevo cliente es registrado exitosamente en el ERP.
-* **Método HTTP**: `POST`
-* **URL Relativa**: `/customer-created`
-* **Payload Ejemplo**:
+- **Propósito**: Notificar cuando un nuevo cliente es registrado exitosamente en el ERP.
+- **Método HTTP**: `POST`
+- **URL Relativa**: `/customer-created`
+- **Payload Ejemplo**:
+
 ```json
 {
   "event": "CUSTOMER_CREATED",
@@ -100,16 +104,18 @@ Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payloa
   }
 }
 ```
-* **Ejemplo de Workflow en n8n**: Enviar un correo electrónico de bienvenida al cliente e iniciar un lead en el CRM externo.
+
+- **Ejemplo de Workflow en n8n**: Enviar un correo electrónico de bienvenida al cliente e iniciar un lead en el CRM externo.
 
 ---
 
 ### 4.2. SALE_CREATED
 
-* **Propósito**: Notificar cuando se registra una nueva venta en el sistema.
-* **Método HTTP**: `POST`
-* **URL Relativa**: `/sale-created`
-* **Payload Ejemplo**:
+- **Propósito**: Notificar cuando se registra una nueva venta en el sistema.
+- **Método HTTP**: `POST`
+- **URL Relativa**: `/sale-created`
+- **Payload Ejemplo**:
+
 ```json
 {
   "event": "SALE_CREATED",
@@ -121,22 +127,24 @@ Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payloa
     "saleId": 45,
     "customerId": 101,
     "projectId": 12,
-    "amount": 15000.00,
+    "amount": 15000.0,
     "saleDate": "2026-09-18",
     "status": "COMPLETED"
   }
 }
 ```
-* **Ejemplo de Workflow en n8n**: Notificar al equipo comercial por Slack/Discord y generar la factura proforma automáticamente.
+
+- **Ejemplo de Workflow en n8n**: Notificar al equipo comercial por Slack/Discord y generar la factura proforma automáticamente.
 
 ---
 
 ### 4.3. PROJECT_CREATED
 
-* **Propósito**: Notificar la creación de un nuevo proyecto fotovoltaico.
-* **Método HTTP**: `POST`
-* **URL Relativa**: `/project-created`
-* **Payload Ejemplo**:
+- **Propósito**: Notificar la creación de un nuevo proyecto fotovoltaico.
+- **Método HTTP**: `POST`
+- **URL Relativa**: `/project-created`
+- **Payload Ejemplo**:
+
 ```json
 {
   "event": "PROJECT_CREATED",
@@ -155,16 +163,18 @@ Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payloa
   }
 }
 ```
-* **Ejemplo de Workflow en n8n**: Asignar carpeta en Google Drive/OneDrive y notificar al ingeniero de proyecto asignado.
+
+- **Ejemplo de Workflow en n8n**: Asignar carpeta en Google Drive/OneDrive y notificar al ingeniero de proyecto asignado.
 
 ---
 
 ### 4.4. PROJECT_COMPLETED
 
-* **Propósito**: Notificar cuando un proyecto cambia formalmente su estado a `COMPLETED` (avance al 100%).
-* **Método HTTP**: `POST`
-* **URL Relativa**: `/project-completed`
-* **Payload Ejemplo**:
+- **Propósito**: Notificar cuando un proyecto cambia formalmente su estado a `COMPLETED` (avance al 100%).
+- **Método HTTP**: `POST`
+- **URL Relativa**: `/project-completed`
+- **Payload Ejemplo**:
+
 ```json
 {
   "event": "PROJECT_COMPLETED",
@@ -181,16 +191,18 @@ Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payloa
   }
 }
 ```
-* **Ejemplo de Workflow en n8n**: Enviar encuesta de satisfacción CSAT al cliente y emitir el certificado de garantía.
+
+- **Ejemplo de Workflow en n8n**: Enviar encuesta de satisfacción CSAT al cliente y emitir el certificado de garantía.
 
 ---
 
 ### 4.5. PAYMENT_REGISTERED
 
-* **Propósito**: Notificar la recepción de un pago imputado a una factura.
-* **Método HTTP**: `POST`
-* **URL Relativa**: `/payment-registered`
-* **Payload Ejemplo**:
+- **Propósito**: Notificar la recepción de un pago imputado a una factura.
+- **Método HTTP**: `POST`
+- **URL Relativa**: `/payment-registered`
+- **Payload Ejemplo**:
+
 ```json
 {
   "event": "PAYMENT_REGISTERED",
@@ -201,22 +213,24 @@ Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payloa
   "data": {
     "paymentId": 88,
     "invoiceId": 34,
-    "amount": 5000.00,
+    "amount": 5000.0,
     "paymentDate": "2026-09-18",
     "status": "COMPLETED"
   }
 }
 ```
-* **Ejemplo de Workflow en n8n**: Enviar comprobante de pago por email/WhatsApp y sincronizar con sistema contable externo.
+
+- **Ejemplo de Workflow en n8n**: Enviar comprobante de pago por email/WhatsApp y sincronizar con sistema contable externo.
 
 ---
 
 ### 4.6. LOW_STOCK
 
-* **Propósito**: Notificar cuando el stock de un producto transiciona a un nivel menor o igual al stock mínimo configurado.
-* **Método HTTP**: `POST`
-* **URL Relativa**: `/low-stock`
-* **Payload Ejemplo**:
+- **Propósito**: Notificar cuando el stock de un producto transiciona a un nivel menor o igual al stock mínimo configurado.
+- **Método HTTP**: `POST`
+- **URL Relativa**: `/low-stock`
+- **Payload Ejemplo**:
+
 ```json
 {
   "event": "LOW_STOCK",
@@ -233,23 +247,25 @@ Todos los webhooks de SolarFlow utilizan un formato envolvente (*Standard Payloa
   }
 }
 ```
-* **Ejemplo de Workflow en n8n**: Generar automáticamente una solicitud de compra o alerta urgente en Telegram/Slack al departamento de compras.
+
+- **Ejemplo de Workflow en n8n**: Generar automáticamente una solicitud de compra o alerta urgente en Telegram/Slack al departamento de compras.
 
 ---
 
 ## 5. Respuestas Esperadas y Códigos de Estado
 
-| Código HTTP | Significado | Acción en SolarFlow |
-| :--- | :--- | :--- |
-| **200 / 201 / 202** | Evento recibido y procesado correctamente por n8n | Log de confirmación registrado en SolarFlow. |
-| **400 / 401 / 403** | Error de autenticación o formato inválido en n8n | Log de advertencia (`WARN`). Operación de negocio conservada. |
-| **500 / 502 / 503 / 504** | Error del servidor o timeout en n8n | Log de error (`ERROR`). Operación de negocio conservada. |
+| Código HTTP               | Significado                                       | Acción en SolarFlow                                           |
+| :------------------------ | :------------------------------------------------ | :------------------------------------------------------------ |
+| **200 / 201 / 202**       | Evento recibido y procesado correctamente por n8n | Log de confirmación registrado en SolarFlow.                  |
+| **400 / 401 / 403**       | Error de autenticación o formato inválido en n8n  | Log de advertencia (`WARN`). Operación de negocio conservada. |
+| **500 / 502 / 503 / 504** | Error del servidor o timeout en n8n               | Log de error (`ERROR`). Operación de negocio conservada.      |
 
 ---
 
 ## 6. Guía de Idempotencia para Consumidores (n8n)
 
 Se recomienda encarecidamente a los flujos de n8n implementar un nodo de verificación de idempotencia basado en `eventId`:
+
 1. Al recibir un webhook, consultar una base de datos/Redis o memoria n8n para la clave `eventId`.
 2. Si el `eventId` ya existe, descartar la ejecución.
 3. Si el `eventId` no existe, registrar el `eventId` y ejecutar el workflow.

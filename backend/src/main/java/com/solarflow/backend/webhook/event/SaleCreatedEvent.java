@@ -13,3 +13,4 @@ public class SaleCreatedEvent {
         return data;
     }
 }
+

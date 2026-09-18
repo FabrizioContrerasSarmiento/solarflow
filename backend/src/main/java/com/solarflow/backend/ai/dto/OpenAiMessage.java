@@ -28,3 +28,4 @@ public class OpenAiMessage {
         this.content = content;
     }
 }
+

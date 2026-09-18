@@ -1,4 +1,4 @@
-import { apiRequest } from './api';
+import { apiRequest } from "./api";
 
 export interface AiChatRequest {
   message: string;
@@ -13,9 +13,12 @@ export interface AiChatResponse {
 }
 
 export const aiService = {
-  chat: async (message: string, conversationId?: string): Promise<AiChatResponse> => {
-    return apiRequest<AiChatResponse>('/api/ai/chat', {
-      method: 'POST',
+  chat: async (
+    message: string,
+    conversationId?: string,
+  ): Promise<AiChatResponse> => {
+    return apiRequest<AiChatResponse>("/api/ai/chat", {
+      method: "POST",
       body: JSON.stringify({ message, conversationId }),
     });
   },

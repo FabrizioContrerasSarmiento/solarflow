@@ -110,3 +110,4 @@ class AiAssistantServiceTest {
         assertTrue(exception.getMessage().contains("OpenAI 429"));
     }
 }
+
