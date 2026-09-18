@@ -15,6 +15,7 @@ import {
   Settings,
   LogOut,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../ui/Badge';
@@ -35,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     { name: 'Ventas', href: '/sales', icon: TrendingUp },
     { name: 'Inventario', href: '/inventory', icon: Package },
     { name: 'Finanzas', href: '/finance', icon: DollarSign },
+    { name: 'Asistente IA', href: '/assistant', icon: Sparkles },
     ...(user?.role === 'ADMIN' ? [{ name: 'Usuarios', href: '/users', icon: UserCheck }] : []),
     { name: 'Configuración', href: '/settings', icon: Settings },
   ];

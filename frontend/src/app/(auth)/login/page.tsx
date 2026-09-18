@@ -63,6 +63,7 @@ export default function LoginPage() {
 
   const handleGoogleLogin = () => {
     const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = `${backendUrl}/oauth2/authorization/google`;
   };
 
