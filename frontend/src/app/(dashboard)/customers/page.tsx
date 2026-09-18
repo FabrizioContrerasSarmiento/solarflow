@@ -14,7 +14,7 @@ import { Loading } from '../../../components/ui/Loading';
 import { ErrorState } from '../../../components/ui/ErrorState';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { customerService } from '../../../services/customers';
-import { Customer, Project, Sale, PaginatedResponse } from '../../../types';
+import { Customer, Project, PaginatedResponse } from '../../../types';
 import { UserPlus, Edit, Trash2, Eye, Building2, Phone, Mail, MapPin } from 'lucide-react';
 
 export default function CustomersPage() {

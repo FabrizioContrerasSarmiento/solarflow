@@ -112,7 +112,7 @@ export default function InventoryPage() {
   }, [movementsPage]);
 
   useEffect(() => {
-    inventoryService.getCategories().then((res) => setCategories(res.content)).catch(() => {});
+    inventoryService.getCategories().then((res) => setCategories(Array.isArray(res) ? res : (res as unknown as { content: Category[] })?.content || [])).catch(() => {});
     projectService.getProjects(0, 100).then((res) => setProjects(res.content)).catch(() => {});
   }, []);
 
@@ -212,7 +212,7 @@ export default function InventoryPage() {
       await inventoryService.createCategory({ name: categoryName });
       setIsCategoryModalOpen(false);
       const res = await inventoryService.getCategories();
-      setCategories(res.content);
+      setCategories(Array.isArray(res) ? res : (res as unknown as { content: Category[] })?.content || []);
     } catch {
       alert('Error al crear categoría.');
     } finally {

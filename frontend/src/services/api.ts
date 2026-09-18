@@ -32,15 +32,40 @@ export async function apiRequest<T>(
   });
 
   if (!response.ok) {
-    let errorMessage = `HTTP error ${response.status}`;
-    let errorData = null;
+    let errorMessage = '';
+    let errorData: Record<string, unknown> | null = null;
     try {
       errorData = await response.json();
-      if (errorData && typeof errorData === 'object' && 'message' in errorData) {
-        errorMessage = (errorData as { message: string }).message;
+      if (errorData && typeof errorData === 'object' && 'message' in errorData && typeof errorData.message === 'string') {
+        errorMessage = errorData.message;
       }
     } catch {
       // Ignore JSON parse error
+    }
+
+    if (!errorMessage) {
+      switch (response.status) {
+        case 401:
+          errorMessage = 'Tu sesión expiró o es inválida. Por favor, iniciá sesión nuevamente.';
+          break;
+        case 403:
+          errorMessage = 'No tenés permisos para realizar esta acción.';
+          break;
+        case 404:
+          errorMessage = 'El recurso solicitado no fue encontrado.';
+          break;
+        case 409:
+          errorMessage = 'Existe un conflicto con los datos enviados (ej. registro duplicado o stock insuficiente).';
+          break;
+        case 422:
+        case 400:
+          errorMessage = 'La solicitud contiene datos inválidos o incompletos.';
+          break;
+        case 500:
+        default:
+          errorMessage = 'Ocurrió un error en el servidor. Intentá nuevamente más tarde.';
+          break;
+      }
     }
 
     if (response.status === 401 && typeof window !== 'undefined') {
@@ -51,7 +76,7 @@ export async function apiRequest<T>(
     throw new ApiError(response.status, errorMessage, errorData);
   }
 
-  if (response.status === 24 || response.headers.get('content-length') === '0') {
+  if (response.status === 204 || response.headers.get('content-length') === '0') {
     return {} as T;
   }
 

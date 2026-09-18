@@ -12,6 +12,7 @@ export const inventoryService = {
     const params = new URLSearchParams();
     params.append('page', page.toString());
     params.append('size', size.toString());
+    params.append('paged', 'true');
     if (search) params.append('search', search);
     if (categoryId) params.append('categoryId', categoryId.toString());
     if (lowStock) params.append('lowStock', 'true');
@@ -51,8 +52,9 @@ export const inventoryService = {
     });
   },
 
-  getCategories: async (): Promise<PaginatedResponse<Category>> => {
-    return apiRequest<PaginatedResponse<Category>>('/api/categories?size=100');
+  getCategories: async (): Promise<Category[]> => {
+    const res = await apiRequest<Category[] | PaginatedResponse<Category>>('/api/categories');
+    return Array.isArray(res) ? res : res?.content || [];
   },
 
   createCategory: async (data: { name: string; description?: string }): Promise<Category> => {

@@ -1,5 +1,5 @@
 import { apiRequest } from './api';
-import { Customer, PaginatedResponse, Project, Sale } from '../types';
+import { Customer, PaginatedResponse, Project } from '../types';
 
 export const customerService = {
   getCustomers: async (
@@ -35,6 +35,12 @@ export const customerService = {
     });
   },
 
+  deactivateCustomer: async (id: number): Promise<Customer> => {
+    return apiRequest<Customer>(`/api/customers/${id}/deactivate`, {
+      method: 'PATCH',
+    });
+  },
+
   deleteCustomer: async (id: number): Promise<void> => {
     return apiRequest<void>(`/api/customers/${id}`, {
       method: 'DELETE',
@@ -45,7 +51,7 @@ export const customerService = {
     return apiRequest<Project[]>(`/api/customers/${id}/projects`);
   },
 
-  getCustomerSales: async (id: number): Promise<Sale[]> => {
-    return apiRequest<Sale[]>(`/api/customers/${id}/sales`);
+  getCustomerHistory: async (id: number): Promise<Record<string, unknown>> => {
+    return apiRequest<Record<string, unknown>>(`/api/customers/${id}/history`);
   },
 };
