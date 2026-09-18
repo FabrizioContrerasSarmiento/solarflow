@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '../types';
 import { authService } from '../services/auth';
 import { useRouter } from 'next/navigation';
@@ -17,26 +17,28 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('solarflow_token');
-  });
-
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window === 'undefined') return null;
-    const storedUserStr = localStorage.getItem('solarflow_user');
-    if (storedUserStr) {
-      try {
-        return JSON.parse(storedUserStr);
-      } catch {
-        localStorage.removeItem('solarflow_user');
-      }
-    }
-    return null;
-  });
-
-  const [loading] = useState<boolean>(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const router = useRouter();
+
+  useEffect(() => {
+    try {
+      const storedToken = localStorage.getItem('solarflow_token');
+      const storedUserStr = localStorage.getItem('solarflow_user');
+      if (storedToken) {
+        setToken(storedToken);
+      }
+      if (storedUserStr) {
+        setUser(JSON.parse(storedUserStr));
+      }
+    } catch {
+      localStorage.removeItem('solarflow_token');
+      localStorage.removeItem('solarflow_user');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const login = async (email: string, password: string) => {
     const res = await authService.login(email, password);
