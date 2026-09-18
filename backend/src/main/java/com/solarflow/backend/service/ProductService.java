@@ -11,6 +11,9 @@ import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.CategoryRepository;
 import com.solarflow.backend.repository.ProductRepository;
 import jakarta.persistence.criteria.Predicate;
+import com.solarflow.backend.webhook.dto.LowStockData;
+import com.solarflow.backend.webhook.event.LowStockEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -26,10 +29,12 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository, ApplicationEventPublisher eventPublisher) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -116,12 +121,18 @@ public class ProductService {
         product.setActive(true);
 
         Product saved = productRepository.save(product);
+
+        checkAndPublishLowStock(saved, null, null);
+
         return ProductResponse.fromEntity(saved);
     }
 
     public ProductResponse updateProduct(Long id, UpdateProductRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+
+        int oldStock = product.getStock() != null ? product.getStock() : 0;
+        int oldMinStock = product.getMinimumStock() != null ? product.getMinimumStock() : 0;
 
         if (request.getMinimumStock() != null && request.getMinimumStock() < 0) {
             throw new IllegalArgumentException("Minimum stock cannot be negative");
@@ -152,7 +163,29 @@ public class ProductService {
         product.setCategory(category);
 
         Product updated = productRepository.save(product);
+
+        checkAndPublishLowStock(updated, oldStock, oldMinStock);
+
         return ProductResponse.fromEntity(updated);
+    }
+
+    private void checkAndPublishLowStock(Product product, Integer oldStock, Integer oldMinStock) {
+        int currentStock = product.getStock() != null ? product.getStock() : 0;
+        int minStock = product.getMinimumStock() != null ? product.getMinimumStock() : 0;
+
+        boolean wasLow = oldStock != null && oldMinStock != null && oldStock <= oldMinStock;
+        boolean isLow = currentStock <= minStock;
+
+        if (isLow && !wasLow) {
+            LowStockData lowStockData = new LowStockData(
+                    product.getId(),
+                    product.getName(),
+                    currentStock,
+                    minStock,
+                    product.getCategory() != null ? product.getCategory().getId() : null
+            );
+            eventPublisher.publishEvent(new LowStockEvent(lowStockData));
+        }
     }
 
     public void deleteProduct(Long id) {

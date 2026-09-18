@@ -8,6 +8,9 @@ import com.solarflow.backend.exception.ResourceConflictException;
 import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.*;
 import jakarta.persistence.criteria.Predicate;
+import com.solarflow.backend.webhook.dto.LowStockData;
+import com.solarflow.backend.webhook.event.LowStockEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -26,15 +29,18 @@ public class InventoryService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public InventoryService(InventoryMovementRepository inventoryMovementRepository,
                             ProductRepository productRepository,
                             UserRepository userRepository,
-                            ProjectRepository projectRepository) {
+                            ProjectRepository projectRepository,
+                            ApplicationEventPublisher eventPublisher) {
         this.inventoryMovementRepository = inventoryMovementRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public InventoryMovementResponse createMovement(CreateInventoryMovementRequest request, String currentUserEmail) {
@@ -94,6 +100,18 @@ public class InventoryService {
 
         product.setStock(newStock);
         productRepository.save(product);
+
+        int minStock = product.getMinimumStock() != null ? product.getMinimumStock() : 0;
+        if (newStock <= minStock && previousStock > minStock) {
+            LowStockData lowStockData = new LowStockData(
+                    product.getId(),
+                    product.getName(),
+                    newStock,
+                    minStock,
+                    product.getCategory() != null ? product.getCategory().getId() : null
+            );
+            eventPublisher.publishEvent(new LowStockEvent(lowStockData));
+        }
 
         LocalDateTime movementDate = request.getMovementDate() != null ? request.getMovementDate() : LocalDateTime.now();
 

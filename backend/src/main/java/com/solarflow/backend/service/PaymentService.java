@@ -6,6 +6,9 @@ import com.solarflow.backend.entity.*;
 import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.InvoiceRepository;
 import com.solarflow.backend.repository.PaymentRepository;
+import com.solarflow.backend.webhook.dto.PaymentRegisteredData;
+import com.solarflow.backend.webhook.event.PaymentRegisteredEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,14 +22,17 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final InvoiceRepository invoiceRepository;
     private final InvoiceService invoiceService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PaymentService(
             PaymentRepository paymentRepository,
             InvoiceRepository invoiceRepository,
-            InvoiceService invoiceService) {
+            InvoiceService invoiceService,
+            ApplicationEventPublisher eventPublisher) {
         this.paymentRepository = paymentRepository;
         this.invoiceRepository = invoiceRepository;
         this.invoiceService = invoiceService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -68,6 +74,15 @@ public class PaymentService {
 
         Payment saved = paymentRepository.save(payment);
         invoiceService.updateInvoiceStatusBasedOnPayments(invoice);
+
+        PaymentRegisteredData eventData = new PaymentRegisteredData(
+                saved.getId(),
+                saved.getInvoice() != null ? saved.getInvoice().getId() : null,
+                saved.getAmount(),
+                saved.getPaymentDate() != null ? saved.getPaymentDate().toLocalDate() : null,
+                saved.getStatus() != null ? saved.getStatus().name() : null
+        );
+        eventPublisher.publishEvent(new PaymentRegisteredEvent(eventData));
 
         return PaymentResponse.fromEntity(saved);
     }

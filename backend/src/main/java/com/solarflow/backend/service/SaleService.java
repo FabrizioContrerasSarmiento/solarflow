@@ -11,6 +11,9 @@ import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.CustomerRepository;
 import com.solarflow.backend.repository.ProjectRepository;
 import com.solarflow.backend.repository.SaleRepository;
+import com.solarflow.backend.webhook.dto.SaleCreatedData;
+import com.solarflow.backend.webhook.event.SaleCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,11 +28,13 @@ public class SaleService {
     private final SaleRepository saleRepository;
     private final CustomerRepository customerRepository;
     private final ProjectRepository projectRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public SaleService(SaleRepository saleRepository, CustomerRepository customerRepository, ProjectRepository projectRepository) {
+    public SaleService(SaleRepository saleRepository, CustomerRepository customerRepository, ProjectRepository projectRepository, ApplicationEventPublisher eventPublisher) {
         this.saleRepository = saleRepository;
         this.customerRepository = customerRepository;
         this.projectRepository = projectRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +76,17 @@ public class SaleService {
         sale.setSaleDate(request.getSaleDate());
 
         Sale saved = saleRepository.save(sale);
+
+        SaleCreatedData eventData = new SaleCreatedData(
+                saved.getId(),
+                saved.getCustomer() != null ? saved.getCustomer().getId() : null,
+                saved.getProject() != null ? saved.getProject().getId() : null,
+                saved.getAmount(),
+                saved.getSaleDate() != null ? saved.getSaleDate().toLocalDate() : null,
+                saved.getStatus() != null ? saved.getStatus().name() : null
+        );
+        eventPublisher.publishEvent(new SaleCreatedEvent(eventData));
+
         return SaleResponse.fromEntity(saved);
     }
 

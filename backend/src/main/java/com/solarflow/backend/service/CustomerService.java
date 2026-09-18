@@ -12,6 +12,9 @@ import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.CustomerRepository;
 import com.solarflow.backend.repository.ProjectRepository;
 import com.solarflow.backend.repository.SaleRepository;
+import com.solarflow.backend.webhook.dto.CustomerCreatedData;
+import com.solarflow.backend.webhook.event.CustomerCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -28,14 +31,17 @@ public class CustomerService {
     private final CustomerRepository customerRepository;
     private final ProjectRepository projectRepository;
     private final SaleRepository saleRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CustomerService(
             CustomerRepository customerRepository,
             ProjectRepository projectRepository,
-            SaleRepository saleRepository) {
+            SaleRepository saleRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.customerRepository = customerRepository;
         this.projectRepository = projectRepository;
         this.saleRepository = saleRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -76,6 +82,17 @@ public class CustomerService {
         customer.setActive(true);
 
         Customer saved = customerRepository.save(customer);
+
+        CustomerCreatedData eventData = new CustomerCreatedData(
+                saved.getId(),
+                saved.getName(),
+                saved.getEmail(),
+                saved.getPhone(),
+                saved.getTaxId(),
+                saved.isActive() ? "ACTIVE" : "INACTIVE"
+        );
+        eventPublisher.publishEvent(new CustomerCreatedEvent(eventData));
+
         return CustomerResponse.fromEntity(saved);
     }
 

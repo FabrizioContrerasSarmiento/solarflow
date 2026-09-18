@@ -10,6 +10,11 @@ import com.solarflow.backend.dto.project.UpdateProjectRequest;
 import com.solarflow.backend.entity.*;
 import com.solarflow.backend.exception.ResourceNotFoundException;
 import com.solarflow.backend.repository.*;
+import com.solarflow.backend.webhook.dto.ProjectCompletedData;
+import com.solarflow.backend.webhook.dto.ProjectCreatedData;
+import com.solarflow.backend.webhook.event.ProjectCompletedEvent;
+import com.solarflow.backend.webhook.event.ProjectCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,18 +31,21 @@ public class ProjectService {
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final ProjectMaterialRepository projectMaterialRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ProjectService(
             ProjectRepository projectRepository,
             CustomerRepository customerRepository,
             UserRepository userRepository,
             ProductRepository productRepository,
-            ProjectMaterialRepository projectMaterialRepository) {
+            ProjectMaterialRepository projectMaterialRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.projectRepository = projectRepository;
         this.customerRepository = customerRepository;
         this.userRepository = userRepository;
         this.productRepository = productRepository;
         this.projectMaterialRepository = projectMaterialRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -91,12 +99,30 @@ public class ProjectService {
         }
 
         Project saved = projectRepository.save(project);
+
+        ProjectCreatedData createdData = new ProjectCreatedData(
+                saved.getId(),
+                saved.getCustomer() != null ? saved.getCustomer().getId() : null,
+                saved.getName(),
+                saved.getStatus() != null ? saved.getStatus().name() : null,
+                saved.getProgress(),
+                saved.getInstallationAddress(),
+                saved.getCreatedAt()
+        );
+        eventPublisher.publishEvent(new ProjectCreatedEvent(createdData));
+
+        if (saved.getStatus() == ProjectStatus.COMPLETED) {
+            publishProjectCompletedEvent(saved);
+        }
+
         return ProjectResponse.fromEntity(saved);
     }
 
     public ProjectResponse updateProject(Long id, UpdateProjectRequest request) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + id));
+
+        ProjectStatus oldStatus = project.getStatus();
 
         Customer customer = customerRepository.findById(request.getCustomerId())
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + request.getCustomerId()));
@@ -127,6 +153,11 @@ public class ProjectService {
         }
 
         Project updated = projectRepository.save(project);
+
+        if (oldStatus != ProjectStatus.COMPLETED && updated.getStatus() == ProjectStatus.COMPLETED) {
+            publishProjectCompletedEvent(updated);
+        }
+
         return ProjectResponse.fromEntity(updated);
     }
 
@@ -134,18 +165,27 @@ public class ProjectService {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + id));
 
+        ProjectStatus oldStatus = project.getStatus();
+
         project.setStatus(newStatus);
         if (newStatus == ProjectStatus.COMPLETED) {
             project.setProgress(100);
         }
 
         Project updated = projectRepository.save(project);
+
+        if (oldStatus != ProjectStatus.COMPLETED && updated.getStatus() == ProjectStatus.COMPLETED) {
+            publishProjectCompletedEvent(updated);
+        }
+
         return ProjectResponse.fromEntity(updated);
     }
 
     public ProjectResponse updateProjectProgress(Long id, Integer progress) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + id));
+
+        ProjectStatus oldStatus = project.getStatus();
 
         validateProgress(progress);
 
@@ -159,7 +199,22 @@ public class ProjectService {
         }
 
         Project updated = projectRepository.save(project);
+
+        if (oldStatus != ProjectStatus.COMPLETED && updated.getStatus() == ProjectStatus.COMPLETED) {
+            publishProjectCompletedEvent(updated);
+        }
+
         return ProjectResponse.fromEntity(updated);
+    }
+
+    private void publishProjectCompletedEvent(Project project) {
+        ProjectCompletedData data = new ProjectCompletedData(
+                project.getId(),
+                project.getCustomer() != null ? project.getCustomer().getId() : null,
+                project.getName(),
+                project.getStatus() != null ? project.getStatus().name() : "COMPLETED"
+        );
+        eventPublisher.publishEvent(new ProjectCompletedEvent(data));
     }
 
     public void deleteProject(Long id) {
