@@ -18,7 +18,7 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${ADMIN_EMAIL:admin@solarflow.local}")
+    @Value("${ADMIN_EMAIL:admin@solarflow.com}")
     private String adminEmail;
 
     @Value("${ADMIN_PASSWORD:admin123}")
@@ -34,17 +34,21 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (!userRepository.existsByEmail(adminEmail)) {
+        createAdminIfNotExists(adminEmail, adminPassword, adminName);
+        createAdminIfNotExists("admin@solarflow.local", adminPassword, adminName);
+    }
+
+    private void createAdminIfNotExists(String email, String password, String name) {
+        if (!userRepository.existsByEmail(email)) {
             User admin = new User();
-            admin.setName(adminName);
-            admin.setEmail(adminEmail);
-            admin.setPassword(passwordEncoder.encode(adminPassword));
+            admin.setName(name);
+            admin.setEmail(email);
+            admin.setPassword(passwordEncoder.encode(password));
             admin.setRole(UserRole.ADMIN);
             admin.setActive(true);
 
             userRepository.save(admin);
-            logger.info("Initial ADMIN user bootstrapped successfully for email: {}", adminEmail);
+            logger.info("Initial ADMIN user bootstrapped successfully for email: {}", email);
         }
     }
 }
-
