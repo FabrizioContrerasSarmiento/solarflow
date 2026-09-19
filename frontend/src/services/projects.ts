@@ -46,9 +46,8 @@ export const projectService = {
   },
 
   updateProjectStatus: async (id: number, status: ProjectStatus): Promise<Project> => {
-    return apiRequest<Project>(`/api/projects/${id}/status`, {
-      method: 'PUT',
-      body: JSON.stringify({ status }),
+    return apiRequest<Project>(`/api/projects/${id}/status?status=${status}`, {
+      method: 'PATCH',
     });
   },
 

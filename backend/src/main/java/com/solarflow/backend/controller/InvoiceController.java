@@ -63,6 +63,11 @@ public class InvoiceController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/payments")
+    public ResponseEntity<List<PaymentResponse>> getAllPayments() {
+        return ResponseEntity.ok(paymentService.getAllPayments());
+    }
+
     @GetMapping("/{id}/payments")
     public ResponseEntity<List<PaymentResponse>> getInvoicePayments(@PathVariable Long id) {
         return ResponseEntity.ok(paymentService.getInvoicePayments(id));

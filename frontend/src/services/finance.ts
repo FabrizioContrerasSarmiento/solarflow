@@ -33,8 +33,8 @@ export const financeService = {
   },
 
   getPayments: async (invoiceId?: number): Promise<Payment[]> => {
-    const query = invoiceId ? `?invoiceId=${invoiceId}` : '';
-    return apiRequest<Payment[]>(`/api/payments${query}`);
+    const url = invoiceId ? `/api/invoices/${invoiceId}/payments` : '/api/invoices/payments';
+    return apiRequest<Payment[]>(url);
   },
 
   createPayment: async (data: {
@@ -44,9 +44,13 @@ export const financeService = {
     method: PaymentMethod;
     status?: PaymentStatus;
   }): Promise<Payment> => {
-    return apiRequest<Payment>('/api/payments', {
+    return apiRequest<Payment>(`/api/invoices/${data.invoiceId}/payments`, {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        amount: data.amount,
+        method: data.method,
+        paymentDate: data.paymentDate,
+      }),
     });
   },
 

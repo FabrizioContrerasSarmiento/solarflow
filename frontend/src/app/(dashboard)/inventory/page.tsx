@@ -141,16 +141,37 @@ export default function InventoryPage() {
 
   const handleProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!productForm.name.trim() || !productForm.sku.trim()) {
+      setFormError('Nombre y SKU son campos obligatorios.');
+      return;
+    }
+    const parsedPrice = parseFloat(productForm.price);
+    const parsedStock = parseInt(productForm.stock);
+    const parsedMinStock = parseInt(productForm.minimumStock);
+
+    if (isNaN(parsedPrice) || parsedPrice < 0) {
+      setFormError('Ingrese un precio unitario válido mayor o igual a 0.');
+      return;
+    }
+    if (isNaN(parsedStock) || parsedStock < 0) {
+      setFormError('Ingrese un stock inicial válido mayor o igual a 0.');
+      return;
+    }
+    if (isNaN(parsedMinStock) || parsedMinStock < 0) {
+      setFormError('Ingrese un stock mínimo válido mayor o igual a 0.');
+      return;
+    }
+
     setFormError('');
     setIsSubmitting(true);
     try {
       const payload = {
-        name: productForm.name,
-        description: productForm.description,
-        sku: productForm.sku,
-        price: parseFloat(productForm.price),
-        stock: parseInt(productForm.stock),
-        minimumStock: parseInt(productForm.minimumStock),
+        name: productForm.name.trim(),
+        description: productForm.description ? productForm.description.trim() : undefined,
+        sku: productForm.sku.trim(),
+        price: parsedPrice,
+        stock: parsedStock,
+        minimumStock: parsedMinStock,
         categoryId: productForm.categoryId ? parseInt(productForm.categoryId) : undefined,
       };
 
@@ -458,7 +479,10 @@ export default function InventoryPage() {
             label="Categoría"
             value={productForm.categoryId}
             onChange={(e) => setProductForm({ ...productForm, categoryId: e.target.value })}
-            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+            options={[
+              { value: '', label: 'Sin categoría (Opcional)' },
+              ...categories.map((c) => ({ value: c.id, label: c.name })),
+            ]}
           />
           <div className="grid grid-cols-3 gap-3">
             <Input
