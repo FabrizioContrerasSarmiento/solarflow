@@ -5,7 +5,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public class CreateSaleRequest {
 
@@ -21,7 +21,7 @@ public class CreateSaleRequest {
     @NotNull(message = "Status is required")
     private SaleStatus status;
 
-    private LocalDateTime saleDate;
+    private LocalDate saleDate;
 
     public CreateSaleRequest() {}
 
@@ -57,11 +57,11 @@ public class CreateSaleRequest {
         this.status = status;
     }
 
-    public LocalDateTime getSaleDate() {
+    public LocalDate getSaleDate() {
         return saleDate;
     }
 
-    public void setSaleDate(LocalDateTime saleDate) {
+    public void setSaleDate(LocalDate saleDate) {
         this.saleDate = saleDate;
     }
 }

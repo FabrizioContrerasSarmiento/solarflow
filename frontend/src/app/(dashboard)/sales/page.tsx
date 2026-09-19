@@ -20,6 +20,16 @@ import { projectService } from '../../../services/projects';
 import { Sale, SaleStatus, Customer, Project, PaginatedResponse } from '../../../types';
 import { PlusCircle, Edit, Trash2, Eye } from 'lucide-react';
 
+const formatDate = (dateStr?: string) => {
+  if (!dateStr) return '—';
+  const cleanStr = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+  const parts = cleanStr.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return dateStr;
+};
+
 export default function SalesPage() {
   const [data, setData] = useState<PaginatedResponse<Sale> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -379,7 +389,7 @@ export default function SalesPage() {
             <div className="space-y-1 text-slate-700">
               <p><strong>Cliente:</strong> {selectedSale.customer ? selectedSale.customer.name : '—'}</p>
               <p><strong>Proyecto:</strong> {selectedSale.project ? selectedSale.project.name : '—'}</p>
-              <p><strong>Fecha:</strong> {new Date(selectedSale.saleDate).toLocaleDateString('es-AR')}</p>
+              <p><strong>Fecha:</strong> {formatDate(selectedSale.saleDate)}</p>
             </div>
           </div>
         )}

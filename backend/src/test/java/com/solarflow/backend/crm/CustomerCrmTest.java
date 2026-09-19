@@ -309,8 +309,8 @@ class CustomerCrmTest {
         Project project1 = projectRepository.save(new Project("Solar Farm A", "5MW Farm", ProjectStatus.IN_PROGRESS, LocalDate.now(), LocalDate.now().plusMonths(6), customer, user));
         Project project2 = projectRepository.save(new Project("Rooftop Installation", "Commercial roof", ProjectStatus.PLANNED, LocalDate.now(), LocalDate.now().plusMonths(1), customer, user));
 
-        Sale sale1 = saleRepository.save(new Sale(customer, project1, new BigDecimal("150000.00"), SaleStatus.CONFIRMED, LocalDateTime.now()));
-        Sale sale2 = saleRepository.save(new Sale(customer, project2, new BigDecimal("45000.00"), SaleStatus.PENDING, LocalDateTime.now()));
+        Sale sale1 = saleRepository.save(new Sale(customer, project1, new BigDecimal("150000.00"), SaleStatus.CONFIRMED, LocalDate.now()));
+        Sale sale2 = saleRepository.save(new Sale(customer, project2, new BigDecimal("45000.00"), SaleStatus.PENDING, LocalDate.now()));
 
         // GET /api/customers/{id}/projects
         mockMvc.perform(get("/api/customers/" + customer.getId() + "/projects")

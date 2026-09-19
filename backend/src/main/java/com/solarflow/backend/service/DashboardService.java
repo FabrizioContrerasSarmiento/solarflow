@@ -58,7 +58,7 @@ public class DashboardService {
         if (totalPayments.compareTo(BigDecimal.ZERO) > 0) {
             totalIncome = totalPayments;
         } else {
-            BigDecimal totalSales = saleRepository.sumSalesAmount(effectiveStart, effectiveEnd);
+            BigDecimal totalSales = saleRepository.sumSalesAmount(effectiveStartLocalDate, effectiveEndLocalDate);
             totalIncome = totalSales != null ? totalSales : BigDecimal.ZERO;
         }
 
@@ -129,7 +129,7 @@ public class DashboardService {
             dateFormatPattern = "YYYY-MM";
         }
 
-        List<Object[]> queryResults = saleRepository.findSalesSummaryByPeriod(dateFormatPattern, effectiveStart, effectiveEnd);
+        List<Object[]> queryResults = saleRepository.findSalesSummaryByPeriod(dateFormatPattern, effectiveStart.toLocalDate(), effectiveEnd.toLocalDate());
         List<SalesPeriodSummaryResponse> responses = new ArrayList<>();
 
         for (Object[] row : queryResults) {

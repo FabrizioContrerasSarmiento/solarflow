@@ -38,6 +38,7 @@ export default function UsersPage() {
     email: '',
     password: '',
     role: 'EMPLOYEE' as UserRole,
+    active: true,
   });
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -84,7 +85,7 @@ export default function UsersPage() {
 
   const handleOpenCreate = () => {
     setEditingUser(null);
-    setFormData({ name: '', email: '', password: '', role: 'EMPLOYEE' });
+    setFormData({ name: '', email: '', password: '', role: 'EMPLOYEE', active: true });
     setFormError('');
     setIsFormOpen(true);
   };
@@ -97,6 +98,7 @@ export default function UsersPage() {
       email: u.email || '',
       password: '',
       role: u.role || 'EMPLOYEE',
+      active: u.active ?? true,
     });
     setFormError('');
     setIsFormOpen(true);
@@ -108,14 +110,24 @@ export default function UsersPage() {
     setIsSubmitting(true);
     try {
       if (editingUser) {
-        await userService.updateUser(editingUser.id, {
+        const updatePayload: { name: string; email: string; role: UserRole; active: boolean; password?: string } = {
           name: formData.name,
           email: formData.email,
           role: formData.role,
-        });
+          active: formData.active,
+        };
+        if (formData.password && formData.password.trim() !== '') {
+          if (formData.password.length < 6) {
+            setFormError('La contraseña debe tener al menos 6 caracteres.');
+            setIsSubmitting(false);
+            return;
+          }
+          updatePayload.password = formData.password;
+        }
+        await userService.updateUser(editingUser.id, updatePayload);
       } else {
-        if (!formData.password) {
-          setFormError('La contraseña es requerida para nuevos usuarios.');
+        if (!formData.password || formData.password.length < 6) {
+          setFormError('La contraseña es requerida y debe tener al menos 6 caracteres.');
           setIsSubmitting(false);
           return;
         }
@@ -145,7 +157,7 @@ export default function UsersPage() {
       if (err && typeof err === 'object' && 'message' in err) {
         alert((err as { message: string }).message);
       } else {
-        alert('Error al desactivar usuario.');
+        alert('Error al eliminar usuario.');
       }
     } finally {
       setIsDeleting(false);
@@ -179,14 +191,14 @@ export default function UsersPage() {
           <button
             onClick={(e) => handleOpenEdit(r, e)}
             className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors"
-            title="Editar"
+            title="Editar / Cambiar contraseña / Estado"
           >
             <Edit className="w-4 h-4" />
           </button>
           <button
             onClick={() => setDeletingUser(r)}
             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors"
-            title="Desactivar"
+            title="Eliminar usuario"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -267,8 +279,34 @@ export default function UsersPage() {
           {formError && <p className="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg">{formError}</p>}
           <Input label="Nombre Completo *" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Juan Pérez" />
           <Input label="Correo Electrónico *" type="email" required value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="juan@solarflow.com" />
-          {!editingUser && (
-            <Input label="Contraseña *" type="password" required value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} placeholder="••••••••" />
+          {editingUser ? (
+            <>
+              <Input
+                label="Nueva Contraseña (Opcional)"
+                type="password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                placeholder="Dejar en blanco para mantener contraseña actual"
+              />
+              <Select
+                label="Estado de la Cuenta *"
+                value={formData.active ? 'true' : 'false'}
+                onChange={(e) => setFormData({ ...formData, active: e.target.value === 'true' })}
+                options={[
+                  { value: 'true', label: 'Activo (Acceso habilitado)' },
+                  { value: 'false', label: 'Inactivo (Acceso bloqueado)' },
+                ]}
+              />
+            </>
+          ) : (
+            <Input
+              label="Contraseña *"
+              type="password"
+              required
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              placeholder="••••••••"
+            />
           )}
           <Select label="Rol de Usuario *" value={formData.role} onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })} options={[
             { value: 'EMPLOYEE', label: 'EMPLOYEE (Empleado operativo)' },
@@ -283,9 +321,9 @@ export default function UsersPage() {
         isOpen={!!deletingUser}
         onClose={() => setDeletingUser(null)}
         onConfirm={handleDeleteConfirm}
-        title="Desactivar Usuario"
-        message={`¿Estás seguro de desactivar al usuario "${deletingUser?.name}"?`}
-        confirmText="Desactivar"
+        title="Eliminar Usuario"
+        message={`¿Estás seguro de eliminar permanentemente al usuario "${deletingUser?.name}"?`}
+        confirmText="Eliminar"
         isLoading={isDeleting}
       />
     </AppShell>

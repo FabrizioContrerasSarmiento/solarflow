@@ -2,6 +2,7 @@ package com.solarflow.backend.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -32,7 +33,7 @@ public class Sale {
     private SaleStatus status;
 
     @Column(name = "sale_date", nullable = false)
-    private LocalDateTime saleDate;
+    private java.time.LocalDate saleDate;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -42,18 +43,18 @@ public class Sale {
 
     public Sale() {}
 
-    public Sale(Customer customer, Project project, BigDecimal amount, SaleStatus status, LocalDateTime saleDate) {
+    public Sale(Customer customer, Project project, BigDecimal amount, SaleStatus status, java.time.LocalDate saleDate) {
         this.customer = customer;
         this.project = project;
         this.amount = amount;
         this.status = status;
-        this.saleDate = saleDate != null ? saleDate : LocalDateTime.now();
+        this.saleDate = saleDate != null ? saleDate : java.time.LocalDate.now();
     }
 
     @PrePersist
     protected void onCreate() {
         if (this.saleDate == null) {
-            this.saleDate = LocalDateTime.now();
+            this.saleDate = java.time.LocalDate.now();
         }
         if (this.createdAt == null) {
             this.createdAt = LocalDateTime.now();
@@ -108,11 +109,11 @@ public class Sale {
         this.status = status;
     }
 
-    public LocalDateTime getSaleDate() {
+    public java.time.LocalDate getSaleDate() {
         return saleDate;
     }
 
-    public void setSaleDate(LocalDateTime saleDate) {
+    public void setSaleDate(java.time.LocalDate saleDate) {
         this.saleDate = saleDate;
     }
 

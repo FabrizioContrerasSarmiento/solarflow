@@ -13,6 +13,16 @@ import { dashboardService } from '../../../services/dashboard';
 import { DashboardResponse } from '../../../types';
 import { DollarSign, TrendingDown, Wallet, Users, Briefcase, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
 
+const formatDate = (dateStr?: string) => {
+  if (!dateStr) return '—';
+  const cleanStr = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+  const parts = cleanStr.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return dateStr;
+};
+
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -151,7 +161,7 @@ export default function DashboardPage() {
                             {sale.status}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-slate-400">{new Date(sale.saleDate).toLocaleDateString('es-AR')}</td>
+                        <td className="px-4 py-3 text-slate-400">{formatDate(sale.saleDate)}</td>
                       </tr>
                     ))}
                   </tbody>

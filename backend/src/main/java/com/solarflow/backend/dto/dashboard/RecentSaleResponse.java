@@ -4,7 +4,7 @@ import com.solarflow.backend.entity.Sale;
 import com.solarflow.backend.entity.SaleStatus;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public class RecentSaleResponse {
 
@@ -13,11 +13,11 @@ public class RecentSaleResponse {
     private String customerName;
     private BigDecimal amount;
     private SaleStatus status;
-    private LocalDateTime saleDate;
+    private LocalDate saleDate;
 
     public RecentSaleResponse() {}
 
-    public RecentSaleResponse(Long id, Long customerId, String customerName, BigDecimal amount, SaleStatus status, LocalDateTime saleDate) {
+    public RecentSaleResponse(Long id, Long customerId, String customerName, BigDecimal amount, SaleStatus status, LocalDate saleDate) {
         this.id = id;
         this.customerId = customerId;
         this.customerName = customerName;
@@ -81,11 +81,11 @@ public class RecentSaleResponse {
         this.status = status;
     }
 
-    public LocalDateTime getSaleDate() {
+    public LocalDate getSaleDate() {
         return saleDate;
     }
 
-    public void setSaleDate(LocalDateTime saleDate) {
+    public void setSaleDate(LocalDate saleDate) {
         this.saleDate = saleDate;
     }
 }

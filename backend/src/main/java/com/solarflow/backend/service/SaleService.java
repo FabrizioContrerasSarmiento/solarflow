@@ -82,7 +82,7 @@ public class SaleService {
                 saved.getCustomer() != null ? saved.getCustomer().getId() : null,
                 saved.getProject() != null ? saved.getProject().getId() : null,
                 saved.getAmount(),
-                saved.getSaleDate() != null ? saved.getSaleDate().toLocalDate() : null,
+                saved.getSaleDate(),
                 saved.getStatus() != null ? saved.getStatus().name() : null
         );
         eventPublisher.publishEvent(new SaleCreatedEvent(eventData));

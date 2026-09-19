@@ -19,13 +19,13 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
 
     @Value("${ADMIN_EMAIL:admin@solarflow.com}")
-    private String adminEmail;
+    private String adminEmail = "admin@solarflow.com";
 
     @Value("${ADMIN_PASSWORD:admin123}")
-    private String adminPassword;
+    private String adminPassword = "admin123";
 
     @Value("${ADMIN_NAME:System Admin}")
-    private String adminName;
+    private String adminName = "System Admin";
 
     public AdminBootstrapInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
@@ -34,21 +34,48 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        createAdminIfNotExists(adminEmail, adminPassword, adminName);
-        createAdminIfNotExists("admin@solarflow.local", adminPassword, adminName);
+        createOrUpdateAdmin(adminEmail, adminPassword, adminName);
+        createOrUpdateAdmin("admin@solarflow.local", adminPassword, adminName);
     }
 
-    private void createAdminIfNotExists(String email, String password, String name) {
-        if (!userRepository.existsByEmail(email)) {
-            User admin = new User();
-            admin.setName(name);
-            admin.setEmail(email);
-            admin.setPassword(passwordEncoder.encode(password));
-            admin.setRole(UserRole.ADMIN);
-            admin.setActive(true);
+    private void createOrUpdateAdmin(String email, String password, String name) {
+        String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        userRepository.findByEmailIgnoreCase(cleanEmail).ifPresentOrElse(
+                existing -> {
+                    boolean updated = false;
+                    if (!existing.isActive()) {
+                        existing.setActive(true);
+                        updated = true;
+                        logger.info("[ADMIN BOOTSTRAP] Admin user was INACTIVE. Activating user ID: {}", existing.getId());
+                    }
+                    if (existing.getRole() != UserRole.ADMIN) {
+                        existing.setRole(UserRole.ADMIN);
+                        updated = true;
+                        logger.info("[ADMIN BOOTSTRAP] Admin user role was {}. Updating to ADMIN for ID: {}", existing.getRole(), existing.getId());
+                    }
+                    if (!passwordEncoder.matches(password, existing.getPassword())) {
+                        existing.setPassword(passwordEncoder.encode(password));
+                        updated = true;
+                        logger.info("[ADMIN BOOTSTRAP] Admin user password mismatch/outdated. Re-encoding password for ID: {}", existing.getId());
+                    }
+                    if (updated) {
+                        userRepository.save(existing);
+                        logger.info("[ADMIN BOOTSTRAP] Initial ADMIN user repaired/updated successfully for email: {}", cleanEmail);
+                    } else {
+                        logger.info("[ADMIN BOOTSTRAP] Initial ADMIN user already valid and active for email: {}", cleanEmail);
+                    }
+                },
+                () -> {
+                    User admin = new User();
+                    admin.setName(name);
+                    admin.setEmail(cleanEmail);
+                    admin.setPassword(passwordEncoder.encode(password));
+                    admin.setRole(UserRole.ADMIN);
+                    admin.setActive(true);
 
-            userRepository.save(admin);
-            logger.info("Initial ADMIN user bootstrapped successfully for email: {}", email);
-        }
+                    userRepository.save(admin);
+                    logger.info("[ADMIN BOOTSTRAP] Initial ADMIN user bootstrapped successfully for email: {}", cleanEmail);
+                }
+        );
     }
 }

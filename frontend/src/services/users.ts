@@ -58,7 +58,10 @@ export const userService = {
     });
   },
 
-  updateUser: async (id: number, data: Partial<User>): Promise<User> => {
+  updateUser: async (
+    id: number,
+    data: { name?: string; email?: string; password?: string; role?: UserRole; active?: boolean }
+  ): Promise<User> => {
     return apiRequest<User>(`/api/users/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),

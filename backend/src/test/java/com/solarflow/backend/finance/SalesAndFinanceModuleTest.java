@@ -192,6 +192,46 @@ class SalesAndFinanceModuleTest {
     }
 
     @Test
+    void createSaleWithDateStringShouldStoreAndReturnLocalDate() throws Exception {
+        String jsonPayload = """
+            {
+              "customerId": %d,
+              "projectId": %d,
+              "amount": 25000.00,
+              "status": "CONFIRMED",
+              "saleDate": "2026-09-19"
+            }
+            """.formatted(testCustomer.getId(), testProject.getId());
+
+        String responseStr = mockMvc.perform(post("/api/sales")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonPayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.saleDate").value("2026-09-19"))
+                .andReturn().getResponse().getContentAsString();
+
+        Long createdId = objectMapper.readTree(responseStr).get("id").asLong();
+
+        // Verify stored in DB
+        Sale stored = saleRepository.findById(createdId).orElseThrow();
+        assertEquals(LocalDate.of(2026, 9, 19), stored.getSaleDate());
+
+        // Verify GET /api/sales returns "2026-09-19"
+        mockMvc.perform(get("/api/sales/" + createdId)
+                        .header("Authorization", "Bearer " + employeeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.saleDate").value("2026-09-19"));
+
+        // Verify Recent Sales dashboard endpoint works and returns "2026-09-19"
+        mockMvc.perform(get("/api/dashboard/recent-sales")
+                        .header("Authorization", "Bearer " + employeeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].saleDate").value("2026-09-19"));
+    }
+
+    @Test
     void quoteManagementSubtotalCalculationAndItemOperations() throws Exception {
         // 1. Create Quote with Items
         CreateQuoteItemRequest item1 = new CreateQuoteItemRequest("Inverter 5kW", 2, new BigDecimal("1200.00"));

@@ -145,8 +145,8 @@ class DashboardModuleTest {
     @Test
     void dashboardSummaryShouldCalculateFinancialMetricsCorrectly() throws Exception {
         // Create 2 Sales: 1000.00 and 500.00
-        Sale sale1 = saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("1000.00"), SaleStatus.CONFIRMED, LocalDateTime.now()));
-        Sale sale2 = saleRepository.save(new Sale(testCustomer, completedProject, new BigDecimal("500.00"), SaleStatus.CONFIRMED, LocalDateTime.now()));
+        Sale sale1 = saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("1000.00"), SaleStatus.CONFIRMED, LocalDate.now()));
+        Sale sale2 = saleRepository.save(new Sale(testCustomer, completedProject, new BigDecimal("500.00"), SaleStatus.CONFIRMED, LocalDate.now()));
 
         // Create Invoices and Payments
         Invoice inv1 = invoiceRepository.save(new Invoice("INV-DASH-001", testCustomer, activeProject, sale1, new BigDecimal("1000.00"), InvoiceStatus.ISSUED, LocalDate.now(), LocalDate.now().plusDays(15)));
@@ -170,9 +170,9 @@ class DashboardModuleTest {
 
     @Test
     void getRecentSalesShouldReturnOrderedSalesWithLimit() throws Exception {
-        saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("100.00"), SaleStatus.CONFIRMED, LocalDateTime.now().minusDays(3)));
-        saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("200.00"), SaleStatus.CONFIRMED, LocalDateTime.now().minusDays(1)));
-        saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("300.00"), SaleStatus.CONFIRMED, LocalDateTime.now()));
+        saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("100.00"), SaleStatus.CONFIRMED, LocalDate.now().minusDays(3)));
+        saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("200.00"), SaleStatus.CONFIRMED, LocalDate.now().minusDays(1)));
+        saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("300.00"), SaleStatus.CONFIRMED, LocalDate.now()));
 
         mockMvc.perform(get("/api/dashboard/recent-sales?limit=2")
                         .header("Authorization", "Bearer " + employeeToken))
@@ -192,7 +192,7 @@ class DashboardModuleTest {
 
     @Test
     void getSalesSummaryShouldGroupByPeriod() throws Exception {
-        saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("500.00"), SaleStatus.CONFIRMED, LocalDateTime.now()));
+        saleRepository.save(new Sale(testCustomer, activeProject, new BigDecimal("500.00"), SaleStatus.CONFIRMED, LocalDate.now()));
 
         mockMvc.perform(get("/api/dashboard/sales-summary?period=MONTH")
                         .header("Authorization", "Bearer " + managerToken))
