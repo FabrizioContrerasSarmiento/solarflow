@@ -2,7 +2,7 @@ package com.solarflow.backend.ai;
 
 import com.solarflow.backend.ai.dto.AiChatRequest;
 import com.solarflow.backend.ai.dto.AiChatResponse;
-import com.solarflow.backend.ai.dto.OpenAiMessage;
+import com.solarflow.backend.ai.dto.GeminiContent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -15,17 +15,17 @@ public class AiAssistantService {
 
     private static final Logger log = LoggerFactory.getLogger(AiAssistantService.class);
 
-    private final OpenAiClient openAiClient;
+    private final GeminiClient geminiClient;
     private final AiContextService aiContextService;
     private final AiPromptService aiPromptService;
 
-    // In-memory conversation history (conversationId -> list of messages)
-    private final Map<String, List<OpenAiMessage>> conversationHistoryMap = new ConcurrentHashMap<>();
+    // In-memory conversation history (conversationId -> list of GeminiContent)
+    private final Map<String, List<GeminiContent>> conversationHistoryMap = new ConcurrentHashMap<>();
 
-    public AiAssistantService(OpenAiClient openAiClient,
-                              AiContextService aiContextService,
-                              AiPromptService aiPromptService) {
-        this.openAiClient = openAiClient;
+    public AiAssistantService(GeminiClient geminiClient,
+                               AiContextService aiContextService,
+                               AiPromptService aiPromptService) {
+        this.geminiClient = geminiClient;
         this.aiContextService = aiContextService;
         this.aiPromptService = aiPromptService;
     }
@@ -79,8 +79,8 @@ public class AiAssistantService {
             );
         }
 
-        // 5. Check if OpenAI is enabled
-        if (!openAiClient.isEnabled()) {
+        // 5. Check if Gemini is enabled
+        if (!geminiClient.isEnabled()) {
             return new AiChatResponse(
                     "El asistente de IA no está habilitado actualmente.",
                     conversationId,
@@ -92,18 +92,19 @@ public class AiAssistantService {
         Map<String, Object> contextData = aiContextService.buildContextForIntent(intent);
 
         // 7. Get history
-        List<OpenAiMessage> history = conversationHistoryMap.getOrDefault(conversationId, new ArrayList<>());
+        List<GeminiContent> history = conversationHistoryMap.getOrDefault(conversationId, new ArrayList<>());
 
-        // 8. Build Prompt & Messages
-        List<OpenAiMessage> messages = aiPromptService.buildMessages(rawMessage, contextData, history);
+        // 8. Build System Prompt & Contents
+        String systemPrompt = aiPromptService.buildSystemPrompt();
+        List<GeminiContent> contents = aiPromptService.buildContents(rawMessage, contextData, history);
 
-        // 9. Invoke OpenAI API
-        String assistantResponse = openAiClient.generateChatCompletion(messages);
+        // 9. Invoke Gemini API
+        String assistantResponse = geminiClient.generateChatCompletion(systemPrompt, contents);
 
         // 10. Update Conversation History
-        List<OpenAiMessage> updatedHistory = new ArrayList<>(history);
-        updatedHistory.add(new OpenAiMessage("user", rawMessage));
-        updatedHistory.add(new OpenAiMessage("assistant", assistantResponse));
+        List<GeminiContent> updatedHistory = new ArrayList<>(history);
+        updatedHistory.add(new GeminiContent("user", rawMessage));
+        updatedHistory.add(new GeminiContent("model", assistantResponse));
         if (updatedHistory.size() > 10) {
             updatedHistory = new ArrayList<>(updatedHistory.subList(updatedHistory.size() - 10, updatedHistory.size()));
         }
@@ -166,4 +167,3 @@ public class AiAssistantService {
         }
     }
 }
-

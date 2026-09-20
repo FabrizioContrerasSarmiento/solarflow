@@ -48,8 +48,13 @@ public class AuthService {
 
         logger.info("[AUTH DIAGNOSTIC] Login attempt for email: '{}'", maskedEmail);
 
-        Optional<User> userOpt = userRepository.findByEmailIgnoreCase(cleanEmail);
+        Optional<User> userOpt = userRepository.findByEmailIgnoreCaseAndActiveTrue(cleanEmail);
         if (userOpt.isEmpty()) {
+            Optional<User> inactiveOpt = userRepository.findByEmailIgnoreCase(cleanEmail);
+            if (inactiveOpt.isPresent()) {
+                logger.warn("[AUTH DIAGNOSTIC] User account is INACTIVE for email: '{}'", maskedEmail);
+                throw new DisabledException("User account is inactive");
+            }
             logger.warn("[AUTH DIAGNOSTIC] User NOT FOUND in database for email: '{}'", maskedEmail);
             throw new BadCredentialsException("Invalid email or password");
         }

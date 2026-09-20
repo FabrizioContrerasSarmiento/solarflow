@@ -32,7 +32,7 @@ public class DotenvLoader {
                                     (value.startsWith("'") && value.endsWith("'"))) {
                                 value = value.substring(1, value.length() - 1);
                             }
-                            if (System.getenv(key) == null && System.getProperty(key) == null) {
+                            if (!value.isEmpty() && System.getenv(key) == null && System.getProperty(key) == null) {
                                 System.setProperty(key, value);
                             }
                         }

@@ -17,18 +17,20 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { userService } from '../../../services/users';
 import { useAuth } from '../../../context/AuthContext';
 import { User, UserRole, PaginatedResponse } from '../../../types';
-import { UserPlus, Edit, Trash2, ShieldAlert } from 'lucide-react';
+import { UserPlus, Edit, Trash2, ShieldAlert, AlertCircle, UserCheck, UserX } from 'lucide-react';
 
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const [data, setData] = useState<PaginatedResponse<User> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   // Filters & Pagination
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
+  const [statusFilter, setStatusFilter] = useState<'true' | 'false' | 'all'>('true');
 
   // Form Modal
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -52,7 +54,8 @@ export default function UsersPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await userService.getUsers(page, 10, search, roleFilter || undefined);
+      const activeParam = statusFilter === 'all' ? undefined : (statusFilter === 'true');
+      const res = await userService.getUsers(page, 10, search, roleFilter || undefined, activeParam);
       setData(res);
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'message' in err) {
@@ -63,7 +66,7 @@ export default function UsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, roleFilter, currentUser]);
+  }, [page, search, roleFilter, statusFilter, currentUser]);
 
   useEffect(() => {
     fetchUsers();
@@ -87,6 +90,7 @@ export default function UsersPage() {
     setEditingUser(null);
     setFormData({ name: '', email: '', password: '', role: 'EMPLOYEE', active: true });
     setFormError('');
+    setActionError('');
     setIsFormOpen(true);
   };
 
@@ -101,12 +105,29 @@ export default function UsersPage() {
       active: u.active ?? true,
     });
     setFormError('');
+    setActionError('');
     setIsFormOpen(true);
+  };
+
+  const handleToggleActive = async (u: User, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setActionError('');
+    try {
+      await userService.updateUser(u.id, { active: !u.active });
+      await fetchUsers();
+    } catch (err: unknown) {
+      if (err && typeof err === 'object' && 'message' in err) {
+        setActionError((err as { message: string }).message);
+      } else {
+        setActionError('Error al cambiar el estado del usuario.');
+      }
+    }
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    setActionError('');
     setIsSubmitting(true);
     try {
       if (editingUser) {
@@ -134,7 +155,7 @@ export default function UsersPage() {
         await userService.createUser(formData);
       }
       setIsFormOpen(false);
-      fetchUsers();
+      await fetchUsers();
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'message' in err) {
         setFormError((err as { message: string }).message);
@@ -149,15 +170,17 @@ export default function UsersPage() {
   const handleDeleteConfirm = async () => {
     if (!deletingUser) return;
     setIsDeleting(true);
+    setActionError('');
     try {
       await userService.deleteUser(deletingUser.id);
       setDeletingUser(null);
-      fetchUsers();
+      await fetchUsers();
     } catch (err: unknown) {
+      setDeletingUser(null);
       if (err && typeof err === 'object' && 'message' in err) {
-        alert((err as { message: string }).message);
+        setActionError((err as { message: string }).message);
       } else {
-        alert('Error al eliminar usuario.');
+        setActionError('Error al eliminar usuario.');
       }
     } finally {
       setIsDeleting(false);
@@ -170,7 +193,7 @@ export default function UsersPage() {
       cell: (r: User) => (
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
-            {r.name.charAt(0)}
+            {r.name ? r.name.charAt(0).toUpperCase() : 'U'}
           </div>
           <div>
             <div className="font-semibold text-slate-900">{r.name}</div>
@@ -189,16 +212,30 @@ export default function UsersPage() {
       cell: (r: User) => (
         <div className="flex items-center gap-2">
           <button
+            onClick={(e) => handleToggleActive(r, e)}
+            className={`p-1.5 rounded-lg transition-colors ${
+              r.active
+                ? 'text-amber-500 hover:bg-amber-50 hover:text-amber-700'
+                : 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-800'
+            }`}
+            title={r.active ? 'Desactivar usuario (Ocultar de la vista activa)' : 'Reactivar usuario'}
+          >
+            {r.active ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+          </button>
+          <button
             onClick={(e) => handleOpenEdit(r, e)}
             className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors"
-            title="Editar / Cambiar contraseña / Estado"
+            title="Editar usuario / Cambiar contraseña"
           >
             <Edit className="w-4 h-4" />
           </button>
           <button
-            onClick={() => setDeletingUser(r)}
+            onClick={() => {
+              setActionError('');
+              setDeletingUser(r);
+            }}
             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors"
-            title="Eliminar usuario"
+            title="Eliminar usuario definitivamente de la base de datos"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -220,6 +257,22 @@ export default function UsersPage() {
         }
       />
 
+      {actionError && (
+        <div className="mb-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-semibold mb-0.5">Atención</p>
+            <p className="text-xs leading-relaxed">{actionError}</p>
+          </div>
+          <button
+            onClick={() => setActionError('')}
+            className="text-xs text-rose-500 hover:text-rose-800 font-bold"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Filter Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
         <SearchInput
@@ -228,23 +281,38 @@ export default function UsersPage() {
             setSearch(val);
             setPage(0);
           }}
-          placeholder="Buscar usuarios..."
+          placeholder="Buscar usuarios por nombre o correo..."
           className="w-full sm:max-w-md"
         />
-        <Select
-          value={roleFilter}
-          onChange={(e) => {
-            setRoleFilter(e.target.value as UserRole);
-            setPage(0);
-          }}
-          options={[
-            { value: '', label: 'Todos los Roles' },
-            { value: 'ADMIN', label: 'ADMIN' },
-            { value: 'MANAGER', label: 'MANAGER' },
-            { value: 'EMPLOYEE', label: 'EMPLOYEE' },
-          ]}
-          className="w-full sm:w-48"
-        />
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+          <Select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'true' | 'false' | 'all');
+              setPage(0);
+            }}
+            options={[
+              { value: 'true', label: 'Solo Usuarios Activos' },
+              { value: 'false', label: 'Solo Usuarios Inactivos' },
+              { value: 'all', label: 'Todos los Usuarios' },
+            ]}
+            className="w-full sm:w-48"
+          />
+          <Select
+            value={roleFilter}
+            onChange={(e) => {
+              setRoleFilter(e.target.value as UserRole);
+              setPage(0);
+            }}
+            options={[
+              { value: '', label: 'Todos los Roles' },
+              { value: 'ADMIN', label: 'ADMIN' },
+              { value: 'MANAGER', label: 'MANAGER' },
+              { value: 'EMPLOYEE', label: 'EMPLOYEE' },
+            ]}
+            className="w-full sm:w-44"
+          />
+        </div>
       </div>
 
       {loading && <Loading message="Cargando usuarios..." />}
@@ -276,7 +344,7 @@ export default function UsersPage() {
         }
       >
         <form onSubmit={handleFormSubmit} className="space-y-4">
-          {formError && <p className="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg">{formError}</p>}
+          {formError && <p className="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg border border-rose-200">{formError}</p>}
           <Input label="Nombre Completo *" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Juan Pérez" />
           <Input label="Correo Electrónico *" type="email" required value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="juan@solarflow.com" />
           {editingUser ? (
@@ -293,8 +361,8 @@ export default function UsersPage() {
                 value={formData.active ? 'true' : 'false'}
                 onChange={(e) => setFormData({ ...formData, active: e.target.value === 'true' })}
                 options={[
-                  { value: 'true', label: 'Activo (Acceso habilitado)' },
-                  { value: 'false', label: 'Inactivo (Acceso bloqueado)' },
+                  { value: 'true', label: 'Activo (Aparece en tabla y puede iniciar sesión)' },
+                  { value: 'false', label: 'Inactivo (Oculto de tabla activa y acceso bloqueado)' },
                 ]}
               />
             </>
@@ -321,9 +389,9 @@ export default function UsersPage() {
         isOpen={!!deletingUser}
         onClose={() => setDeletingUser(null)}
         onConfirm={handleDeleteConfirm}
-        title="Eliminar Usuario"
-        message={`¿Estás seguro de eliminar permanentemente al usuario "${deletingUser?.name}"?`}
-        confirmText="Eliminar"
+        title="Eliminar Usuario Definitivamente"
+        message={`¿Estás seguro de eliminar permanentemente al usuario "${deletingUser?.name}" (${deletingUser?.email})? Esta acción eliminará su registro de PostgreSQL de forma irreversible.`}
+        confirmText="Eliminar Definitivamente"
         isLoading={isDeleting}
       />
     </AppShell>

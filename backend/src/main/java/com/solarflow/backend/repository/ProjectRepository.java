@@ -17,6 +17,8 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     List<Project> findByCustomerId(Long customerId);
 
+    boolean existsByResponsibleUserId(Long responsibleUserId);
+
     @Query("SELECT p FROM Project p WHERE " +
             "(:status IS NULL OR p.status = :status) AND " +
             "(:customerId IS NULL OR p.customer.id = :customerId) AND " +

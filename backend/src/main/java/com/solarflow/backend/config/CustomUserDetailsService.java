@@ -23,8 +23,9 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         String cleanEmail = email != null ? email.trim().toLowerCase() : "";
-        User user = userRepository.findByEmailIgnoreCase(cleanEmail)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
+        User user = userRepository.findByEmailIgnoreCaseAndActiveTrue(cleanEmail)
+                .orElseGet(() -> userRepository.findByEmailIgnoreCase(cleanEmail)
+                        .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email)));
 
         if (!user.isActive()) {
             throw new DisabledException("User account is inactive");

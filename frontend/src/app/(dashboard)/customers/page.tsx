@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '../../../components/layout/AppShell';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchInput } from '../../../components/ui/SearchInput';
+import { Select } from '../../../components/ui/Select';
 import { Button } from '../../../components/ui/Button';
 import { Table } from '../../../components/ui/Table';
 import { Badge } from '../../../components/ui/Badge';
@@ -25,11 +26,12 @@ export default function CustomersPage() {
   // Filters & Pagination
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'true' | 'false' | 'all'>('true');
 
   // Modals state
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
-  const [formData, setFormData] = useState({ name: '', email: '', phone: '', taxId: '', address: '' });
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', taxId: '', address: '', active: true });
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -46,7 +48,8 @@ export default function CustomersPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await customerService.getCustomers(page, 10, search);
+      const activeParam = statusFilter === 'all' ? undefined : (statusFilter === 'true');
+      const res = await customerService.getCustomers(page, 10, search, activeParam);
       setData(res);
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'message' in err) {
@@ -57,7 +60,7 @@ export default function CustomersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, statusFilter]);
 
   useEffect(() => {
     fetchCustomers();
@@ -65,7 +68,7 @@ export default function CustomersPage() {
 
   const handleOpenCreate = () => {
     setEditingCustomer(null);
-    setFormData({ name: '', email: '', phone: '', taxId: '', address: '' });
+    setFormData({ name: '', email: '', phone: '', taxId: '', address: '', active: true });
     setFormError('');
     setIsFormOpen(true);
   };
@@ -79,6 +82,7 @@ export default function CustomersPage() {
       phone: customer.phone || '',
       taxId: customer.taxId || '',
       address: customer.address || '',
+      active: customer.active ?? true,
     });
     setFormError('');
     setIsFormOpen(true);
@@ -95,7 +99,7 @@ export default function CustomersPage() {
         await customerService.createCustomer(formData);
       }
       setIsFormOpen(false);
-      fetchCustomers();
+      await fetchCustomers();
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'message' in err) {
         setFormError((err as { message: string }).message);
@@ -128,7 +132,7 @@ export default function CustomersPage() {
     try {
       await customerService.deleteCustomer(deletingCustomer.id);
       setDeletingCustomer(null);
-      fetchCustomers();
+      await fetchCustomers();
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'message' in err) {
         alert((err as { message: string }).message);
@@ -146,7 +150,7 @@ export default function CustomersPage() {
       cell: (row: Customer) => (
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0 border border-emerald-200">
-            {row.name.charAt(0)}
+            {row.name ? row.name.charAt(0).toUpperCase() : 'C'}
           </div>
           <div>
             <div className="font-semibold text-slate-900">{row.name}</div>
@@ -189,7 +193,7 @@ export default function CustomersPage() {
               setDeletingCustomer(row);
             }}
             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors"
-            title="Desactivar"
+            title="Desactivar (Borra la fila del cliente de la vista activa)"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -212,7 +216,7 @@ export default function CustomersPage() {
       />
 
       {/* Filter Toolbar */}
-      <div className="mb-4">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
         <SearchInput
           value={search}
           onChange={(val) => {
@@ -220,7 +224,20 @@ export default function CustomersPage() {
             setPage(0);
           }}
           placeholder="Buscar por nombre, email o CUIT..."
-          className="max-w-md"
+          className="w-full sm:max-w-md"
+        />
+        <Select
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'true' | 'false' | 'all');
+            setPage(0);
+          }}
+          options={[
+            { value: 'true', label: 'Solo Clientes Activos' },
+            { value: 'false', label: 'Solo Clientes Inactivos' },
+            { value: 'all', label: 'Todos los Clientes' },
+          ]}
+          className="w-full sm:w-48"
         />
       </div>
 
@@ -294,6 +311,17 @@ export default function CustomersPage() {
             onChange={(e) => setFormData({ ...formData, address: e.target.value })}
             placeholder="Av. Corrientes 1234, CABA"
           />
+          {editingCustomer && (
+            <Select
+              label="Estado del Cliente"
+              value={formData.active ? 'true' : 'false'}
+              onChange={(e) => setFormData({ ...formData, active: e.target.value === 'true' })}
+              options={[
+                { value: 'true', label: 'Activo (Aparece en la tabla principal de clientes)' },
+                { value: 'false', label: 'Inactivo (Oculto de la tabla activa)' },
+              ]}
+            />
+          )}
         </form>
       </Modal>
 
@@ -351,8 +379,8 @@ export default function CustomersPage() {
         onClose={() => setDeletingCustomer(null)}
         onConfirm={handleDeleteConfirm}
         title="Desactivar Cliente"
-        message={`¿Estás seguro de que deseas desactivar al cliente "${deletingCustomer?.name}"? Sus proyectos y ventas permanecerán archivados.`}
-        confirmText="Desactivar"
+        message={`¿Estás seguro de desactivar al cliente "${deletingCustomer?.name}"? La fila se borrará de la tabla principal y se conservará su historial.`}
+        confirmText="Desactivar y Eliminar Fila"
         isLoading={isDeleting}
       />
     </AppShell>

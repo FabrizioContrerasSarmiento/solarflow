@@ -6,6 +6,8 @@ import com.solarflow.backend.dto.user.UserResponse;
 import com.solarflow.backend.entity.User;
 import com.solarflow.backend.exception.ResourceConflictException;
 import com.solarflow.backend.exception.ResourceNotFoundException;
+import com.solarflow.backend.repository.InventoryMovementRepository;
+import com.solarflow.backend.repository.ProjectRepository;
 import com.solarflow.backend.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,10 +20,18 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final ProjectRepository projectRepository;
+    private final InventoryMovementRepository inventoryMovementRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(
+            UserRepository userRepository,
+            ProjectRepository projectRepository,
+            InventoryMovementRepository inventoryMovementRepository,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.projectRepository = projectRepository;
+        this.inventoryMovementRepository = inventoryMovementRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -40,13 +50,15 @@ public class UserService {
     }
 
     public UserResponse createUser(CreateUserRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ResourceConflictException("User with email '" + request.getEmail() + "' already exists");
+        String cleanEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+
+        if (userRepository.existsByEmailIgnoreCaseAndActiveTrue(cleanEmail)) {
+            throw new ResourceConflictException("Ya existe un usuario activo registrado con el email '" + cleanEmail + "'");
         }
 
         User user = new User();
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
+        user.setName(request.getName() != null ? request.getName().trim() : "");
+        user.setEmail(cleanEmail);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole(request.getRole());
         user.setActive(true);
@@ -59,13 +71,20 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
-        if (!user.getEmail().equalsIgnoreCase(request.getEmail()) && userRepository.existsByEmail(request.getEmail())) {
-            throw new ResourceConflictException("User with email '" + request.getEmail() + "' already exists");
+        String cleanEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : user.getEmail();
+        boolean targetActiveStatus = request.getActive() != null ? request.getActive() : user.isActive();
+
+        if (targetActiveStatus && userRepository.existsByEmailIgnoreCaseAndActiveTrueAndIdNot(cleanEmail, id)) {
+            throw new ResourceConflictException("Ya existe otro usuario activo registrado con el email '" + cleanEmail + "'");
         }
 
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setRole(request.getRole());
+        if (request.getName() != null) {
+            user.setName(request.getName().trim());
+        }
+        user.setEmail(cleanEmail);
+        if (request.getRole() != null) {
+            user.setRole(request.getRole());
+        }
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
         }
@@ -78,9 +97,25 @@ public class UserService {
     }
 
     public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new ResourceNotFoundException("User not found with id: " + id);
+        deleteUser(id, null);
+    }
+
+    public void deleteUser(Long id, String currentAdminEmail) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+
+        if (currentAdminEmail != null && currentAdminEmail.trim().equalsIgnoreCase(user.getEmail())) {
+            throw new ResourceConflictException("No podés eliminar tu propia cuenta de usuario");
         }
+
+        if (projectRepository.existsByResponsibleUserId(id)) {
+            throw new ResourceConflictException("El usuario '" + user.getName() + "' no se puede eliminar definitivamente porque está asignado como responsable en proyectos existentes. Podés desactivarlo para revocar su acceso.");
+        }
+
+        if (inventoryMovementRepository.existsByUserId(id)) {
+            throw new ResourceConflictException("El usuario '" + user.getName() + "' no se puede eliminar definitivamente porque tiene registros de movimientos de inventario asociados. Podés desactivarlo para revocar su acceso.");
+        }
+
         userRepository.deleteById(id);
     }
 }
