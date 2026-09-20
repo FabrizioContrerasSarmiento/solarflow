@@ -22,7 +22,7 @@ public class GeminiClient {
     @Value("${gemini.api-key:}")
     private String apiKey;
 
-    @Value("${gemini.model:gemini-1.5-flash}")
+    @Value("${gemini.model:gemini-2.5-flash}")
     private String model;
 
     @Value("${gemini.enabled:true}")
@@ -39,7 +39,23 @@ public class GeminiClient {
         this.enabled = enabled;
     }
 
+    @jakarta.annotation.PostConstruct
+    public void logSecurityDiagnostic() {
+        boolean configured = apiKey != null && !apiKey.trim().isEmpty();
+        int length = configured ? apiKey.trim().length() : 0;
+        log.info("[AI DEBUG] GEMINI_API_KEY configured: {}", configured);
+        log.info("[AI DEBUG] GEMINI_API_KEY length: {}", length);
+        log.info("[AI DEBUG] GEMINI_MODEL: {}", model != null ? model.trim() : "gemini-2.5-flash");
+    }
+
     public String generateChatCompletion(String systemPrompt, List<GeminiContent> contents) {
+        boolean configured = apiKey != null && !apiKey.trim().isEmpty();
+        int length = configured ? apiKey.trim().length() : 0;
+        String effectiveModel = (model != null && !model.isBlank()) ? model.trim() : "gemini-2.5-flash";
+
+        log.info("[AI DEBUG] Gemini API key configured: {}", configured);
+        log.info("[AI DEBUG] Gemini model: {}", effectiveModel);
+
         if (!enabled) {
             throw new IllegalStateException("El asistente de IA no está habilitado actualmente.");
         }
@@ -48,7 +64,6 @@ public class GeminiClient {
             throw new IllegalStateException("La API Key de Gemini no está configurada en el servidor.");
         }
 
-        String effectiveModel = (model != null && !model.isBlank()) ? model.trim() : "gemini-1.5-flash";
         String url = GEMINI_BASE_URL + effectiveModel + ":generateContent?key=" + apiKey.trim();
 
         GeminiSystemInstruction systemInstruction = (systemPrompt != null && !systemPrompt.isBlank())

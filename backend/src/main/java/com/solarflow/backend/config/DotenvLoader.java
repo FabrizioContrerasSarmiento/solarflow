@@ -17,6 +17,7 @@ public class DotenvLoader {
         for (Path path : possiblePaths) {
             File file = path.toFile();
             if (file.exists() && file.isFile()) {
+                System.out.println("[DotenvLoader] Loaded env file from: " + file.getAbsolutePath());
                 try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
                     String line;
                     while ((line = reader.readLine()) != null) {

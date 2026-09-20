@@ -17,6 +17,12 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('solarflow_token') : null;
 
+  const isPublicEndpoint = endpoint === '/api/health' || endpoint === '/api/auth/login' || endpoint.startsWith('/oauth2/') || endpoint.startsWith('/login/oauth2/');
+
+  if (!token && !isPublicEndpoint) {
+    throw new ApiError(401, 'No tenés una sesión activa. Por favor, iniciá sesión nuevamente.');
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
