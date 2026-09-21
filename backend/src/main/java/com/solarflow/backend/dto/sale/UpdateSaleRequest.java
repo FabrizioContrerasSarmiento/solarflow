@@ -41,6 +41,26 @@ public class UpdateSaleRequest {
         this.projectId = projectId;
     }
 
+    @com.fasterxml.jackson.annotation.JsonProperty("customer")
+    public void setCustomer(java.util.Map<String, Object> customer) {
+        if (customer != null && customer.get("id") != null) {
+            try {
+                this.customerId = Long.valueOf(customer.get("id").toString());
+            } catch (NumberFormatException ignored) {}
+        }
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("project")
+    public void setProject(java.util.Map<String, Object> project) {
+        if (project != null && project.get("id") != null) {
+            try {
+                this.projectId = Long.valueOf(project.get("id").toString());
+            } catch (NumberFormatException ignored) {}
+        } else if (project == null) {
+            this.projectId = null;
+        }
+    }
+
     public BigDecimal getAmount() {
         return amount;
     }

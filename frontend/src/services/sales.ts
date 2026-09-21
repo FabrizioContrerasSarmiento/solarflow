@@ -25,7 +25,7 @@ export const salesService = {
 
   createSale: async (data: {
     customerId: number;
-    projectId?: number;
+    projectId?: number | null;
     amount: number;
     status?: SaleStatus;
     saleDate?: string;
@@ -36,7 +36,16 @@ export const salesService = {
     });
   },
 
-  updateSale: async (id: number, data: Partial<Sale>): Promise<Sale> => {
+  updateSale: async (
+    id: number,
+    data: {
+      customerId: number;
+      projectId?: number | null;
+      amount: number;
+      status: SaleStatus;
+      saleDate?: string;
+    }
+  ): Promise<Sale> => {
     return apiRequest<Sale>(`/api/sales/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),

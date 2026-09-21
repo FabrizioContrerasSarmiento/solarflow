@@ -29,7 +29,11 @@ export interface Project {
   status: ProjectStatus;
   startDate?: string;
   endDate?: string;
+  customerId?: number;
+  customerName?: string;
   customer?: Customer;
+  responsibleUserId?: number;
+  responsibleUserName?: string;
   responsibleUser?: User;
   createdAt?: string;
 }
@@ -38,12 +42,17 @@ export type SaleStatus = 'DRAFT' | 'CONFIRMED' | 'CANCELLED';
 
 export interface Sale {
   id: number;
-  customer: Customer;
-  project?: Project;
+  customerId?: number;
+  customerName?: string;
+  customer?: Customer | { id: number; name: string };
+  projectId?: number;
+  projectName?: string;
+  project?: Project | { id: number; name: string };
   amount: number;
   status: SaleStatus;
   saleDate: string;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Category {

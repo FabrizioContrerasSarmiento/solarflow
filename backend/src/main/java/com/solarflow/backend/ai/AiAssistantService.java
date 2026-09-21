@@ -2,7 +2,7 @@ package com.solarflow.backend.ai;
 
 import com.solarflow.backend.ai.dto.AiChatRequest;
 import com.solarflow.backend.ai.dto.AiChatResponse;
-import com.solarflow.backend.ai.dto.GeminiContent;
+import com.solarflow.backend.ai.dto.OpenRouterMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -15,17 +15,17 @@ public class AiAssistantService {
 
     private static final Logger log = LoggerFactory.getLogger(AiAssistantService.class);
 
-    private final GeminiClient geminiClient;
+    private final OpenRouterClient openRouterClient;
     private final AiContextService aiContextService;
     private final AiPromptService aiPromptService;
 
-    // In-memory conversation history (conversationId -> list of GeminiContent)
-    private final Map<String, List<GeminiContent>> conversationHistoryMap = new ConcurrentHashMap<>();
+    // In-memory conversation history (conversationId -> list of OpenRouterMessage)
+    private final Map<String, List<OpenRouterMessage>> conversationHistoryMap = new ConcurrentHashMap<>();
 
-    public AiAssistantService(GeminiClient geminiClient,
+    public AiAssistantService(OpenRouterClient openRouterClient,
                                AiContextService aiContextService,
                                AiPromptService aiPromptService) {
-        this.geminiClient = geminiClient;
+        this.openRouterClient = openRouterClient;
         this.aiContextService = aiContextService;
         this.aiPromptService = aiPromptService;
     }
@@ -79,8 +79,8 @@ public class AiAssistantService {
             );
         }
 
-        // 5. Check if Gemini is enabled
-        if (!geminiClient.isEnabled()) {
+        // 5. Check if OpenRouter client is enabled
+        if (!openRouterClient.isEnabled()) {
             return new AiChatResponse(
                     "El asistente de IA no está habilitado actualmente.",
                     conversationId,
@@ -92,19 +92,18 @@ public class AiAssistantService {
         Map<String, Object> contextData = aiContextService.buildContextForIntent(intent);
 
         // 7. Get history
-        List<GeminiContent> history = conversationHistoryMap.getOrDefault(conversationId, new ArrayList<>());
+        List<OpenRouterMessage> history = conversationHistoryMap.getOrDefault(conversationId, new ArrayList<>());
 
-        // 8. Build System Prompt & Contents
-        String systemPrompt = aiPromptService.buildSystemPrompt();
-        List<GeminiContent> contents = aiPromptService.buildContents(rawMessage, contextData, history);
+        // 8. Build Messages for OpenRouter API
+        List<OpenRouterMessage> messages = aiPromptService.buildMessages(rawMessage, contextData, history);
 
-        // 9. Invoke Gemini API
-        String assistantResponse = geminiClient.generateChatCompletion(systemPrompt, contents);
+        // 9. Invoke OpenRouter API
+        String assistantResponse = openRouterClient.generateChatCompletion(messages);
 
         // 10. Update Conversation History
-        List<GeminiContent> updatedHistory = new ArrayList<>(history);
-        updatedHistory.add(new GeminiContent("user", rawMessage));
-        updatedHistory.add(new GeminiContent("model", assistantResponse));
+        List<OpenRouterMessage> updatedHistory = new ArrayList<>(history);
+        updatedHistory.add(new OpenRouterMessage("user", rawMessage));
+        updatedHistory.add(new OpenRouterMessage("assistant", assistantResponse));
         if (updatedHistory.size() > 10) {
             updatedHistory = new ArrayList<>(updatedHistory.subList(updatedHistory.size() - 10, updatedHistory.size()));
         }

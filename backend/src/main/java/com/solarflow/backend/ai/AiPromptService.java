@@ -1,7 +1,7 @@
 package com.solarflow.backend.ai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.solarflow.backend.ai.dto.GeminiContent;
+import com.solarflow.backend.ai.dto.OpenRouterMessage;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -33,16 +33,19 @@ public class AiPromptService {
                 """;
     }
 
-    public List<GeminiContent> buildContents(String userMessage, Map<String, Object> contextData, List<GeminiContent> conversationHistory) {
-        List<GeminiContent> contents = new ArrayList<>();
+    public List<OpenRouterMessage> buildMessages(String userMessage, Map<String, Object> contextData, List<OpenRouterMessage> conversationHistory) {
+        List<OpenRouterMessage> messages = new ArrayList<>();
 
-        // 1. Add history (limit to last 6 turns to avoid context overflow)
+        // 1. Add System Prompt as the first message
+        messages.add(new OpenRouterMessage("system", buildSystemPrompt()));
+
+        // 2. Add history (limit to last 6 turns)
         if (conversationHistory != null && !conversationHistory.isEmpty()) {
             int start = Math.max(0, conversationHistory.size() - 6);
-            contents.addAll(conversationHistory.subList(start, conversationHistory.size()));
+            messages.addAll(conversationHistory.subList(start, conversationHistory.size()));
         }
 
-        // 2. User Message with Operational Context
+        // 3. User Message with Operational Context
         String jsonContext;
         try {
             jsonContext = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(contextData);
@@ -58,8 +61,8 @@ public class AiPromptService {
                 %s
                 """, jsonContext, userMessage);
 
-        contents.add(new GeminiContent("user", userPrompt));
+        messages.add(new OpenRouterMessage("user", userPrompt));
 
-        return contents;
+        return messages;
     }
 }

@@ -15,22 +15,22 @@ import static org.mockito.Mockito.*;
 
 class AiAssistantServiceTest {
 
-    private GeminiClient geminiClient;
+    private OpenRouterClient openRouterClient;
     private AiContextService aiContextService;
     private AiPromptService aiPromptService;
     private AiAssistantService aiAssistantService;
 
     @BeforeEach
     void setUp() {
-        geminiClient = Mockito.mock(GeminiClient.class);
+        openRouterClient = Mockito.mock(OpenRouterClient.class);
         aiContextService = Mockito.mock(AiContextService.class);
         aiPromptService = Mockito.mock(AiPromptService.class);
 
-        when(geminiClient.isEnabled()).thenReturn(true);
+        when(openRouterClient.isEnabled()).thenReturn(true);
         when(aiPromptService.buildSystemPrompt()).thenReturn("System prompt");
-        when(aiPromptService.buildContents(any(), any(), any())).thenReturn(java.util.Collections.emptyList());
+        when(aiPromptService.buildMessages(any(), any(), any())).thenReturn(java.util.Collections.emptyList());
 
-        aiAssistantService = new AiAssistantService(geminiClient, aiContextService, aiPromptService);
+        aiAssistantService = new AiAssistantService(openRouterClient, aiContextService, aiPromptService);
     }
 
     @Test
@@ -38,7 +38,7 @@ class AiAssistantServiceTest {
         Map<String, Object> mockContext = new HashMap<>();
         mockContext.put("totalActiveProjectsCount", 5);
         when(aiContextService.buildContextForIntent("ACTIVE_PROJECTS")).thenReturn(mockContext);
-        when(geminiClient.generateChatCompletion(any(), any())).thenReturn("Actualmente hay 5 proyectos activos en SolarFlow.");
+        when(openRouterClient.generateChatCompletion(any())).thenReturn("Actualmente hay 5 proyectos activos en SolarFlow.");
 
         AiChatRequest request = new AiChatRequest("¿Cuántos proyectos están activos?", "conv-1");
         AiChatResponse response = aiAssistantService.processChatMessage(request);
@@ -47,7 +47,7 @@ class AiAssistantServiceTest {
         assertEquals("ACTIVE_PROJECTS", response.getIntent());
         assertEquals("Actualmente hay 5 proyectos activos en SolarFlow.", response.getMessage());
         verify(aiContextService).buildContextForIntent("ACTIVE_PROJECTS");
-        verify(geminiClient).generateChatCompletion(any(), any());
+        verify(openRouterClient).generateChatCompletion(any());
     }
 
     @Test
@@ -59,7 +59,7 @@ class AiAssistantServiceTest {
         assertEquals("OUT_OF_SCOPE", response.getIntent());
         assertTrue(response.getMessage().contains("No puedo responder esa consulta"));
         verifyNoInteractions(aiContextService);
-        verify(geminiClient, never()).generateChatCompletion(any(), any());
+        verify(openRouterClient, never()).generateChatCompletion(any());
     }
 
     @Test
@@ -71,7 +71,7 @@ class AiAssistantServiceTest {
         assertEquals("READ_ONLY_VIOLATION", response.getIntent());
         assertTrue(response.getMessage().contains("solo consulta"));
         verifyNoInteractions(aiContextService);
-        verify(geminiClient, never()).generateChatCompletion(any(), any());
+        verify(openRouterClient, never()).generateChatCompletion(any());
     }
 
     @Test
@@ -83,12 +83,12 @@ class AiAssistantServiceTest {
         assertEquals("SQL_BLOCKED", response.getIntent());
         assertTrue(response.getMessage().contains("solo consulta"));
         verifyNoInteractions(aiContextService);
-        verify(geminiClient, never()).generateChatCompletion(any(), any());
+        verify(openRouterClient, never()).generateChatCompletion(any());
     }
 
     @Test
-    void testGeminiDisabledHandledGracefully() {
-        when(geminiClient.isEnabled()).thenReturn(false);
+    void testOpenRouterDisabledHandledGracefully() {
+        when(openRouterClient.isEnabled()).thenReturn(false);
 
         AiChatRequest request = new AiChatRequest("¿Cuánto vendimos este mes?", "conv-1");
         AiChatResponse response = aiAssistantService.processChatMessage(request);
@@ -96,17 +96,17 @@ class AiAssistantServiceTest {
         assertNotNull(response);
         assertEquals("DISABLED", response.getIntent());
         assertTrue(response.getMessage().contains("no está habilitado actualmente"));
-        verify(geminiClient, never()).generateChatCompletion(any(), any());
+        verify(openRouterClient, never()).generateChatCompletion(any());
     }
 
     @Test
-    void testGeminiExceptionHandledGracefully() {
+    void testOpenRouterExceptionHandledGracefully() {
         when(aiContextService.buildContextForIntent(any())).thenReturn(new HashMap<>());
-        when(geminiClient.generateChatCompletion(any(), any())).thenThrow(new RuntimeException("Gemini 429 Rate Limit"));
+        when(openRouterClient.generateChatCompletion(any())).thenThrow(new RuntimeException("OpenRouter 429 Rate Limit"));
 
         AiChatRequest request = new AiChatRequest("¿Cuánto vendimos este mes?", "conv-1");
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> aiAssistantService.processChatMessage(request));
-        assertTrue(exception.getMessage().contains("Gemini 429"));
+        assertTrue(exception.getMessage().contains("OpenRouter 429"));
     }
 }

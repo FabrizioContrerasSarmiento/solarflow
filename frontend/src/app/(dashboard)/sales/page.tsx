@@ -95,10 +95,60 @@ export default function SalesPage() {
       .catch(() => {});
   }, []);
 
+  const getSaleCustomerId = (sale: Sale): string => {
+    if (sale.customerId != null) return sale.customerId.toString();
+    if (sale.customer && typeof sale.customer === 'object' && 'id' in sale.customer && sale.customer.id != null) {
+      return sale.customer.id.toString();
+    }
+    return '';
+  };
+
+  const getSaleProjectId = (sale: Sale): string => {
+    if (sale.projectId != null) return sale.projectId.toString();
+    if (sale.project && typeof sale.project === 'object' && 'id' in sale.project && sale.project.id != null) {
+      return sale.project.id.toString();
+    }
+    return '';
+  };
+
+  const getCustomerName = (sale: Sale): string => {
+    if (sale.customerName) return sale.customerName;
+    if (sale.customer && typeof sale.customer === 'object' && 'name' in sale.customer && sale.customer.name) {
+      return sale.customer.name;
+    }
+    const custId = sale.customerId ?? (sale.customer && typeof sale.customer === 'object' && 'id' in sale.customer ? sale.customer.id : undefined);
+    if (custId != null) {
+      const found = customers.find((c) => c.id === custId);
+      if (found) return found.name;
+    }
+    return '—';
+  };
+
+  const getProjectName = (sale: Sale): string => {
+    if (sale.projectName) return sale.projectName;
+    if (sale.project && typeof sale.project === 'object' && 'name' in sale.project && sale.project.name) {
+      return sale.project.name;
+    }
+    const projId = sale.projectId ?? (sale.project && typeof sale.project === 'object' && 'id' in sale.project ? sale.project.id : undefined);
+    if (projId != null) {
+      const found = projects.find((p) => p.id === projId);
+      if (found) return found.name;
+    }
+    return 'Sin proyecto';
+  };
+
+  const availableProjects = React.useMemo(() => {
+    if (!formData.customerId) return projects;
+    return projects.filter((p) => {
+      const pCustId = p.customerId ?? (p.customer && 'id' in p.customer ? p.customer.id : undefined);
+      return !pCustId || pCustId.toString() === formData.customerId;
+    });
+  }, [projects, formData.customerId]);
+
   const handleOpenCreate = () => {
     setEditingSale(null);
     setFormData({
-      customerId: customers.length > 0 ? customers[0].id.toString() : '',
+      customerId: '',
       projectId: '',
       amount: '',
       status: 'CONFIRMED',
@@ -112,9 +162,9 @@ export default function SalesPage() {
     e.stopPropagation();
     setEditingSale(sale);
     setFormData({
-      customerId: sale.customer ? sale.customer.id.toString() : '',
-      projectId: sale.project ? sale.project.id.toString() : '',
-      amount: sale.amount.toString(),
+      customerId: getSaleCustomerId(sale),
+      projectId: getSaleProjectId(sale),
+      amount: sale.amount != null ? sale.amount.toString() : '',
       status: sale.status || 'CONFIRMED',
       saleDate: sale.saleDate ? sale.saleDate.split('T')[0] : '',
     });
@@ -128,29 +178,33 @@ export default function SalesPage() {
       setFormError('Debe seleccionar un cliente.');
       return;
     }
-    if (!formData.amount || parseFloat(formData.amount) <= 0) {
+    const parsedCustomerId = parseInt(formData.customerId, 10);
+    if (isNaN(parsedCustomerId)) {
+      setFormError('Cliente no válido.');
+      return;
+    }
+    const parsedAmount = parseFloat(formData.amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
       setFormError('Ingrese un monto válido mayor a cero.');
       return;
     }
+    const parsedProjectId = formData.projectId ? parseInt(formData.projectId, 10) : null;
+
     setFormError('');
     setIsSubmitting(true);
     try {
+      const payload = {
+        customerId: parsedCustomerId,
+        projectId: parsedProjectId,
+        amount: parsedAmount,
+        status: formData.status,
+        saleDate: formData.saleDate || undefined,
+      };
+
       if (editingSale) {
-        await salesService.updateSale(editingSale.id, {
-          customer: { id: parseInt(formData.customerId) } as Customer,
-          project: formData.projectId ? ({ id: parseInt(formData.projectId) } as Project) : undefined,
-          amount: parseFloat(formData.amount),
-          status: formData.status,
-          saleDate: formData.saleDate,
-        });
+        await salesService.updateSale(editingSale.id, payload);
       } else {
-        await salesService.createSale({
-          customerId: parseInt(formData.customerId),
-          projectId: formData.projectId ? parseInt(formData.projectId) : undefined,
-          amount: parseFloat(formData.amount),
-          status: formData.status,
-          saleDate: formData.saleDate,
-        });
+        await salesService.createSale(payload);
       }
       setIsFormOpen(false);
       fetchSales();
@@ -191,11 +245,18 @@ export default function SalesPage() {
     { header: 'ID Venta', accessorKey: 'id' as keyof Sale, cell: (r: Sale) => `#${r.id}` },
     {
       header: 'Cliente',
-      cell: (r: Sale) => <span className="font-semibold text-slate-900">{r.customer ? r.customer.name : '—'}</span>,
+      cell: (r: Sale) => <span className="font-semibold text-slate-900">{getCustomerName(r)}</span>,
     },
     {
       header: 'Proyecto',
-      cell: (r: Sale) => (r.project ? r.project.name : <span className="text-slate-400 italic">Sin proyecto</span>),
+      cell: (r: Sale) => {
+        const pName = getProjectName(r);
+        return pName !== 'Sin proyecto' ? (
+          <span>{pName}</span>
+        ) : (
+          <span className="text-slate-400 italic">Sin proyecto</span>
+        );
+      },
     },
     {
       header: 'Monto Total',
@@ -321,20 +382,31 @@ export default function SalesPage() {
           <Select
             label="Cliente *"
             value={formData.customerId}
-            onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-            options={
-              customers.length > 0
-                ? customers.map((c) => ({ value: c.id, label: c.name }))
-                : [{ value: '', label: 'Sin clientes disponibles' }]
-            }
+            onChange={(e) => {
+              const newCustId = e.target.value;
+              setFormData((prev) => {
+                const currentProject = projects.find((p) => p.id.toString() === prev.projectId);
+                const pCustId = currentProject ? (currentProject.customerId ?? currentProject.customer?.id)?.toString() : undefined;
+                const keepProject = !pCustId || pCustId === newCustId;
+                return {
+                  ...prev,
+                  customerId: newCustId,
+                  projectId: keepProject ? prev.projectId : '',
+                };
+              });
+            }}
+            options={[
+              { value: '', label: 'Seleccionar cliente...' },
+              ...customers.map((c) => ({ value: c.id.toString(), label: c.name })),
+            ]}
           />
           <Select
             label="Proyecto Asociado (Opcional)"
             value={formData.projectId}
-            onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+            onChange={(e) => setFormData((prev) => ({ ...prev, projectId: e.target.value }))}
             options={[
               { value: '', label: 'Ninguno / Venta directa' },
-              ...projects.map((p) => ({ value: p.id, label: p.name })),
+              ...availableProjects.map((p) => ({ value: p.id.toString(), label: p.name })),
             ]}
           />
           <div className="grid grid-cols-2 gap-4">
@@ -387,8 +459,8 @@ export default function SalesPage() {
               </div>
             </div>
             <div className="space-y-1 text-slate-700">
-              <p><strong>Cliente:</strong> {selectedSale.customer ? selectedSale.customer.name : '—'}</p>
-              <p><strong>Proyecto:</strong> {selectedSale.project ? selectedSale.project.name : '—'}</p>
+              <p><strong>Cliente:</strong> {getCustomerName(selectedSale)}</p>
+              <p><strong>Proyecto:</strong> {getProjectName(selectedSale)}</p>
               <p><strong>Fecha:</strong> {formatDate(selectedSale.saleDate)}</p>
             </div>
           </div>

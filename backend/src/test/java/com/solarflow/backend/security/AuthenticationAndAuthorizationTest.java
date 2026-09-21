@@ -264,5 +264,55 @@ class AuthenticationAndAuthorizationTest {
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.name").value("Solar Enterprise"));
     }
+
+    // 15. Login with trailing slash should be permitted without authentication
+    @Test
+    void loginWithTrailingSlashShouldBePermitted() throws Exception {
+        LoginRequest request = new LoginRequest("admin@solarflow.test", "password123");
+
+        mockMvc.perform(post("/api/auth/login/")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").exists());
+    }
+
+    // 16. Login with stale/invalid token header should not block authentication
+    @Test
+    void loginWithStaleOrInvalidTokenHeaderShouldStillLoginSuccessfully() throws Exception {
+        LoginRequest request = new LoginRequest("admin@solarflow.test", "password123");
+
+        mockMvc.perform(post("/api/auth/login")
+                .header("Authorization", "Bearer eyJhbGciOiJIUzI1NiJ9.stale.token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").exists());
+    }
+
+    // 17. Unauthenticated request to POST /api/users must return 401
+    @Test
+    void unauthenticatedPostUsersShouldReturn401() throws Exception {
+        CreateUserRequest request = new CreateUserRequest("Hacker", "hacker@evil.test", "password123", UserRole.ADMIN);
+
+        mockMvc.perform(post("/api/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    // 18. Non-admin (EMPLOYEE) cannot create users -> 403
+    @Test
+    void nonAdminCannotCreateUserShouldReturn403() throws Exception {
+        CreateUserRequest request = new CreateUserRequest("New Worker", "worker@solarflow.test", "password123", UserRole.EMPLOYEE);
+
+        mockMvc.perform(post("/api/users")
+                .header("Authorization", "Bearer " + employeeToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
 }
 

@@ -119,6 +119,7 @@ export default function ProjectsPage() {
       if (editingProject) {
         await projectService.updateProject(editingProject.id, {
           ...formData,
+          customerId: parseInt(formData.customerId),
           customer: { id: parseInt(formData.customerId) } as Customer,
         });
       } else {

@@ -232,6 +232,80 @@ class SalesAndFinanceModuleTest {
     }
 
     @Test
+    void saleCustomerAndProjectSelectionFlowShouldPersistAndReturnBothRepresentations() throws Exception {
+        // 1. Create sale with flat customerId and projectId
+        String flatPayload = """
+            {
+              "customerId": %d,
+              "projectId": %d,
+              "amount": 75000.00,
+              "status": "CONFIRMED",
+              "saleDate": "2026-09-21"
+            }
+            """.formatted(testCustomer.getId(), testProject.getId());
+
+        String createRes = mockMvc.perform(post("/api/sales")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(flatPayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.customerId").value(testCustomer.getId()))
+                .andExpect(jsonPath("$.customerName").value(testCustomer.getName()))
+                .andExpect(jsonPath("$.projectId").value(testProject.getId()))
+                .andExpect(jsonPath("$.projectName").value(testProject.getName()))
+                .andExpect(jsonPath("$.customer.id").value(testCustomer.getId()))
+                .andExpect(jsonPath("$.customer.name").value(testCustomer.getName()))
+                .andExpect(jsonPath("$.project.id").value(testProject.getId()))
+                .andExpect(jsonPath("$.project.name").value(testProject.getName()))
+                .andReturn().getResponse().getContentAsString();
+
+        Long saleId = objectMapper.readTree(createRes).get("id").asLong();
+
+        // 2. Update sale to direct sale (without project: projectId = null)
+        String directSaleUpdate = """
+            {
+              "customerId": %d,
+              "projectId": null,
+              "amount": 80000.00,
+              "status": "CONFIRMED",
+              "saleDate": "2026-09-21"
+            }
+            """.formatted(testCustomer.getId());
+
+        mockMvc.perform(put("/api/sales/" + saleId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(directSaleUpdate))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerId").value(testCustomer.getId()))
+                .andExpect(jsonPath("$.customerName").value(testCustomer.getName()))
+                .andExpect(jsonPath("$.projectId").doesNotExist())
+                .andExpect(jsonPath("$.project").doesNotExist());
+
+        // 3. Update using nested customer and project objects (resilient format)
+        String nestedUpdate = """
+            {
+              "customer": { "id": %d },
+              "project": { "id": %d },
+              "amount": 90000.00,
+              "status": "CONFIRMED",
+              "saleDate": "2026-09-21"
+            }
+            """.formatted(testCustomer.getId(), testProject.getId());
+
+        mockMvc.perform(put("/api/sales/" + saleId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(nestedUpdate))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerId").value(testCustomer.getId()))
+                .andExpect(jsonPath("$.projectId").value(testProject.getId()))
+                .andExpect(jsonPath("$.customer.name").value(testCustomer.getName()))
+                .andExpect(jsonPath("$.project.name").value(testProject.getName()));
+    }
+
+    @Test
     void quoteManagementSubtotalCalculationAndItemOperations() throws Exception {
         // 1. Create Quote with Items
         CreateQuoteItemRequest item1 = new CreateQuoteItemRequest("Inverter 5kW", 2, new BigDecimal("1200.00"));

@@ -135,4 +135,70 @@ public class SaleResponse {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    public static class CustomerSummary {
+        private Long id;
+        private String name;
+
+        public CustomerSummary() {}
+
+        public CustomerSummary(Long id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public void setId(Long id) {
+            this.id = id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+    }
+
+    public static class ProjectSummary {
+        private Long id;
+        private String name;
+
+        public ProjectSummary() {}
+
+        public ProjectSummary(Long id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        public Long getId() {
+            return id;
+        }
+
+        public void setId(Long id) {
+            this.id = id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+    }
+
+    public CustomerSummary getCustomer() {
+        if (this.customerId == null) return null;
+        return new CustomerSummary(this.customerId, this.customerName);
+    }
+
+    public ProjectSummary getProject() {
+        if (this.projectId == null) return null;
+        return new ProjectSummary(this.projectId, this.projectName);
+    }
 }
